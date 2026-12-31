@@ -21,7 +21,7 @@ export function listen(el, view, { tap, hover, leave }) {
   });
   el.addEventListener('pointerup', (e) => { at.delete(e.pointerId); const t = taps.up(e.pointerId, e.clientX, e.clientY); if (t) tap(t.x, t.y, e.pointerType !== 'mouse'); });
   el.addEventListener('pointercancel', (e) => { at.delete(e.pointerId); taps.cancel(e.pointerId); });
-  el.addEventListener('pointerleave', () => { if (!at.size) leave(); });
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !at.size) leave(); }); // a lifted finger also leaves, but its preview must stay
   el.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
