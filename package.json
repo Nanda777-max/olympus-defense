@@ -1,0 +1,12 @@
+{
+  "name": "olympus-defense",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An isometric tower defence game about holding Mount Olympus against the Titans.",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/",
+    "balance": "node test/balance-report.mjs"
+  }
+}
