@@ -12,23 +12,28 @@ export const PLANS = {
   nothing: [],
   wallsOnly: [...wall(5, 12), ...wall(9, 0), ...wall(12, 12), ...wall(15, 0)].slice(0, 40),
   careless: [t('archer', 5, 2), t('archer', 7, 2), t('archer', 2, 9), t('archer', 9, 3), t('archer', 11, 8), t('archer', 1, 14), t('archer', 5, 6), t('archer', 7, 10), t('archer', 5, 12), t('archer', 7, 14), t('archer', 5, 15), t('archer', 8, 4), t('archer', 3, 4)],
-  archers: [t('archer', 5, 15), t('archer', 7, 15), t('archer', 5, 13), t('archer', 7, 13), t('archer', 5, 14), t('archer', 7, 14), t('archer', 4, 15), t('archer', 8, 15), t('archer', 4, 13), t('archer', 8, 13), t('archer', 5, 11), t('archer', 7, 11), ...[[5, 15], [7, 15], [5, 13], [7, 13]].map((p) => up(...p))],
+  huddle: [t('archer', 5, 15), t('archer', 7, 15), t('archer', 5, 13), t('archer', 7, 13), t('archer', 5, 14), t('archer', 7, 14), t('archer', 4, 15), t('archer', 8, 15), t('archer', 4, 13), t('archer', 8, 13), t('archer', 5, 11), t('archer', 7, 11), ...[[5, 15], [7, 15], [5, 13], [7, 13]].map((p) => up(...p))],
   open: [t('zeus', 5, 14), t('ares', 7, 15), t('ares', 5, 15), t('poseidon', 7, 14), up(5, 14), up(7, 15), t('archer', 5, 12), t('athena', 4, 15), up(5, 15), up(5, 14), up(7, 15)],
   openMix: [t('archer', 5, 15), t('archer', 7, 15), t('zeus', 5, 14), t('ares', 7, 14), t('poseidon', 7, 13), t('ares', 5, 13), up(5, 14), up(7, 14), up(5, 13), t('athena', 4, 14), up(5, 14)],
   maze1: [t('zeus', 5, 14), ...wall(12, 0), t('ares', 5, 15), t('poseidon', 7, 14), t('ares', 7, 15), up(5, 14), up(5, 15), up(7, 15), up(7, 14), up(5, 14)],
-  // the next two were found by test/search.mjs
+  // these were found by test/search.mjs
   maze2: [t('zeus', 4, 8), t('ares', 5, 15), t('poseidon', 8, 15), ...wall(11, 0), ...wall(14, 12), t('ares', 7, 13), up(5, 15), t('archer', 7, 8), up(7, 13), t('archer', 9, 8), t('athena', 7, 7), up(7, 13), up(8, 15), up(5, 15), up(7, 13)],
-  maze3: [...wall(9, 0), ...wall(12, 12), t('poseidon', 7, 13), t('ares', 5, 10), ...wall(15, 0), t('archer', 5, 13), t('zeus', 4, 13), t('ares', 8, 10), up(5, 10), t('ares', 5, 14), up(5, 10), t('archer', 9, 7), up(5, 13), up(5, 13), up(5, 13), up(5, 13)],
+  maze3: [t('hermes', 8, 13), ...wall(9, 0), ...wall(12, 12), t('hermes', 7, 10), t('apollo', 4, 13), up(8, 13), ...wall(15, 0), t('tyche', 5, 10), up(5, 10), t('apollo', 8, 14), t('hephaestus', 4, 16), up(8, 13), up(4, 13), up(8, 13)],
+  // only towers a new player is sure to have or gets quickly
+  archersOpen: [t('archer', 9, 13), t('archer', 4, 13), t('archer', 8, 14), t('archer', 4, 16), t('archer', 5, 15), up(8, 14), t('archer', 8, 12), t('archer', 7, 7), t('archer', 9, 14), up(4, 13), t('archer', 7, 15), t('archer', 7, 14), t('archer', 5, 12), t('archer', 9, 15), t('archer', 7, 13), t('archer', 5, 14), up(4, 13), up(4, 13), up(4, 16), up(9, 13)],
+  archersMaze: [t('archer', 9, 8), t('archer', 4, 14), ...wall(15, 0), t('archer', 7, 12), up(4, 14), t('archer', 7, 13), t('archer', 4, 13), t('archer', 4, 11), t('archer', 5, 14), t('archer', 9, 16), t('archer', 5, 7), up(7, 12), t('archer', 4, 16), t('archer', 9, 10), up(7, 13), t('archer', 9, 11), t('archer', 3, 11), up(7, 12), t('archer', 8, 10), up(7, 13), up(4, 14), up(7, 13)],
+  commons: [t('tyche', 7, 16), t('archer', 5, 12), ...wall(14, 12), t('archer', 8, 15), t('archer', 4, 12), up(8, 15), t('archer', 5, 15), t('tyche', 5, 11), up(4, 12), t('tyche', 7, 15), t('archer', 8, 13), up(7, 16), t('archer', 3, 13), t('tyche', 7, 7), t('hestia', 8, 11), up(5, 12), up(4, 12), up(5, 12), up(7, 16)],
 };
 
-export function play(plan, { seed = 1, coins = LEVEL1.coins, trace } = {}) {
-  const g = new Game({ level: { ...LEVEL1, coins }, seed, fragments: { ...FRAGS } }), list = plan.slice(); let started = false, wasBreak = false;
-  const shop = () => { while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
+// boxes: how many reward boxes this player also buys, as soon as they can
+export function play(plan, { seed = 1, coins = LEVEL1.coins, boxes = 0, frags = FRAGS, trace } = {}) {
+  const g = new Game({ level: { ...LEVEL1, coins }, seed, fragments: { ...frags } }), list = plan.slice(); let started = false, wasBreak = false;
+  const shop = () => { while (boxes > 0 && g.command({ type: 'buyBox' }).ok) boxes--; while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built|fragments/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
   const mend = () => { for (const s of [...g.structs.values()]) { if (s.rubble) g.command({ type: 'rebuild', r: s.r, c: s.c }); else if (s.hp < s.max / 2) g.command({ type: 'repair', r: s.r, c: s.c }); } };
   while (!g.over && g.tick < 900 / DT) {
     if (g.tick % 15 === 0) { if (g.phase === 'break' && !wasBreak) { mend(); trace?.(g); } wasBreak = g.phase === 'break'; shop(); }
     if (!started) { started = true; g.command({ type: 'startWave' }); }
     g.step(); g.events.length = 0;
   }
-  return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0 };
+  return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0, earned: g.earned, boxes: boxes };
 }

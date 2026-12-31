@@ -12,14 +12,14 @@ const once = (g) => { run(g, 0.05); };
 test('damage by level', () => { const g = make(), s = g.place('zeus', 5, 8); assert.deepEqual([1, 2, 3].map((l) => { s.level = l; return round1(damageOf(s)); }), [40, 56, 78.4]); });
 test('towers shoot the enemy closest to Olympus, only in range', () => {
   const g = wave(make()); g.place('archer', 5, 8); const back = foe(g, 'infantry', 6, 6), front = foe(g, 'infantry', 6, 10), far = foe(g, 'infantry', 6, 15);
-  once(g); assert.deepEqual([lost(back), lost(front), lost(far)], [0, 9, 0]);
+  once(g); assert.deepEqual([lost(back), lost(front), lost(far)], [0, 13, 0]);
 });
 test('Zeus hits 3 enemies for 40, 28 and 19.6', () => {
   const g = wave(make()); g.place('zeus', 5, 8); const es = [10, 9, 8, 7].map((c) => foe(g, 'infantry', 6, c)); once(g); assert.deepEqual(es.map(lost), [40, 28, 19.6, 0]);
 });
-test('Poseidon hits a group and slows it by 35% for 2 seconds', () => {
+test('Poseidon hits a group and slows it by 40% for 2 seconds', () => {
   const g = wave(make()); g.place('poseidon', 5, 8); const a = foe(g, 'infantry', 6, 10), b = foe(g, 'infantry', 6, 9), c = foe(g, 'infantry', 6, 7); once(g);
-  assert.deepEqual([a, b, c].map(lost), [16, 16, 0]); assert.equal(a.slow, 0.35); assert.ok(a.slowT > 1.9 && a.slowT <= 2); assert.equal(c.slowT, 0);
+  assert.deepEqual([a, b, c].map(lost), [22, 22, 0]); assert.equal(a.slow, 0.4); assert.ok(a.slowT > 1.9 && a.slowT <= 2); assert.equal(c.slowT, 0);
 });
 test('Ares deals 55 to infantry and 82.5 to heavies', () => {
   const g = wave(make()); g.place('ares', 5, 4); g.place('ares', 5, 12); const i = foe(g, 'infantry', 6, 4), h = foe(g, 'heavy', 6, 12); once(g); assert.deepEqual([lost(i), lost(h)], [55, 82.5]);
@@ -33,7 +33,7 @@ test('Athena cuts 40 damage to 30 and heals 2 per second, and two do no more', (
 });
 test('level 3 Archer Post fires two arrows', () => {
   const g = wave(make()), s = g.place('archer', 5, 8, 3); const a = foe(g, 'infantry', 6, 9), b = foe(g, 'infantry', 6, 8), c = foe(g, 'infantry', 6, 7); once(g);
-  assert.deepEqual([a, b, c].map(lost), [17.6, 17.6, 0]); assert.equal(s.level, 3);
+  assert.deepEqual([a, b, c].map(lost), [25.5, 25.5, 0]); assert.equal(s.level, 3);
 });
 test('level 3 Athena blocks one hit every 10 seconds', () => {
   const g = wave(make()), s = g.place('wall', 5, 8); g.place('athena', 4, 8, 3); hurtStruct(g, s, 40); assert.equal(s.hp, 120); hurtStruct(g, s, 40); assert.equal(s.hp, 90);

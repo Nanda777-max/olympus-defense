@@ -1,5 +1,5 @@
 // Towers, damage and everything that changes it.
-import { TOWERS, LEVEL_DMG } from '../data/towers.js';
+import { TOWERS, LEVEL_DMG, TOP_RANGE } from '../data/towers.js';
 import { ENEMIES } from '../data/enemies.js';
 import { OLYMPUS, BUILDING_HP } from '../data/economy.js';
 import { EVENTS } from '../data/events.js';
@@ -10,8 +10,9 @@ import { pushBack } from './enemies.js';
 const DT = 1 / 30, near = (s, x, z, r) => Math.hypot(s.c - x, s.r - z) <= r + 1e-9;
 export const active = (s) => s.kind !== 'wall' && !s.rubble && !s.building && s.stun <= 0;
 export const damageOf = (s) => TOWERS[s.kind].dmg * LEVEL_DMG[s.level - 1];
-export const rangeOf = (game, s) => TOWERS[s.kind].range + (EVENTS[game.weather]?.range[s.kind] ?? 0);
+export const rangeOf = (game, s) => TOWERS[s.kind].range + (s.level === 4 ? TOP_RANGE : 0) + (EVENTS[game.weather]?.range[s.kind] ?? 0);
 function* athenas(game, s) { for (const a of game.structs.values()) if (a.kind === 'athena' && a !== s && active(a) && near(a, s.c, s.r, rangeOf(game, a))) yield a; }
+function hearth(game, s) { let best = 0; for (const h of game.structs.values()) if (h.kind === 'hestia' && h !== s && active(h) && near(h, s.c, s.r, rangeOf(game, h))) best = Math.max(best, h.level >= 3 ? TOWERS.hestia.healMax : TOWERS.hestia.heal); return best; }
 export const guarded = (game, s) => !athenas(game, s).next().done;
 
 // How fast a tower attacks, 1 being normal
@@ -37,19 +38,41 @@ function meet(game, id, x, z) { if (!game.met.has(id)) { game.met.add(id); game.
 // ---------------------------------------------------------------- damage
 export function hurtEnemy(game, e, amount, from = null) {
   if (e.dead) return 0;
-  const D = ENEMIES[e.type], dealt = Math.min(e.hp, amount * (D.boss && e.phase === 3 ? D.weak : 1)); e.hp -= dealt; e.flash = game.tick;
+  const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1;
+  if (e.markT > 1e-9) more *= TOWERS.artemis.mark;
+  if (e.melt && e.burnT > 1e-9 && from !== 'fire') more *= TOWERS.hephaestus.melt;
+  if (e.sunT > 1e-9 && e.moonT > 1e-9) { more *= SYNERGIES.hunt.dmg; meet(game, 'hunt', e.x, e.z); }
+  const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (from !== 'fire') e.flash = game.tick;
   if (e.hp <= 1e-9) {
-    e.hp = 0; e.dead = true; game.coins += e.coins; game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins: e.coins });
-    if (from?.kind === 'ares' && from.level === 3) from.rage = TOWERS.ares.rageSecs;
+    e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins });
+    if (!D.boss) raise(game, e);
+    if (from?.kind === 'ares' && from.level >= 3) from.rage = TOWERS.ares.rageSecs;
   }
   return dealt;
 }
+// ---------------------------------------------------------------- Hades and his shades
+const step3 = (s, one, three, four) => (s.level === 4 ? four : s.level === 3 ? three : one);
+function raise(game, e) {
+  const T = TOWERS.hades, h = [...game.structs.values()].find((s) => s.kind === 'hades' && active(s) && near(s, e.x, e.z, rangeOf(game, s)) && game.shades.filter((x) => x.by === s.id).length < step3(s, T.shades, T.shadesMax, T.shadesTop)); if (!h) return;
+  const shade = { id: game.uid++, by: h.id, x: e.x, z: e.z, t: T.shadeSecs * (h.level === 4 ? 2 : 1), cd: 0, dmg: T.shadeDmg * (h.level >= 3 ? 2 : 1), type: e.type }; game.shades.push(shade); game.emit('shade', { id: shade.id, x: e.x, z: e.z });
+}
+export function stepShades(game) {
+  const T = TOWERS.hades;
+  for (const s of game.shades) {
+    s.t -= DT; if (s.cd > 0) s.cd -= DT; let best = null, far = T.shadeSees;
+    for (const e of game.enemies) { const d = Math.hypot(e.x - s.x, e.z - s.z); if (!e.dead && d <= far) { best = e; far = d; } }
+    if (!best) continue;
+    if (far > 0.6) { const go = Math.min(T.shadeSpeed * DT, far - 0.5); s.x += ((best.x - s.x) / far) * go; s.z += ((best.z - s.z) / far) * go; } else if (s.cd <= 1e-9) { s.cd = T.shadeCd; hurtEnemy(game, best, s.dmg); }
+  }
+  game.shades = game.shades.filter((s) => s.t > 1e-9);
+}
+export function mendOlympus(game) { const o = game.olympus; for (const s of game.structs.values()) if (s.kind === 'hestia' && s.level >= 3 && active(s)) { o.hp = Math.min(o.max, o.hp + TOWERS.hestia.mend); return; } }
 export function hurtStruct(game, s, amount) {
   if (s.rubble) return;
   let guard = 1;
   for (const a of athenas(game, s)) {
     guard = 1 - TOWERS.athena.guard;
-    if (a.level === 3 && s.shield <= 0) { s.shield = TOWERS.athena.shieldEvery; game.emit('shield', { r: s.r, c: s.c }); return; }
+    if (a.level >= 3 && s.shield <= 0) { s.shield = TOWERS.athena.shieldEvery; game.emit('shield', { r: s.r, c: s.c }); return; }
   }
   s.hp -= amount * guard; s.flash = game.tick; game.emit('hit', { r: s.r, c: s.c });
   if (s.hp > 1e-9) return;
@@ -66,11 +89,11 @@ export function hurtOlympus(game, amount) {
 const targets = (game, x, z, range) => game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= range).sort((a, b) => a.left - b.left || a.id - b.id);
 
 const SHOOT = {
-  archer(game, s, T, list) { const n = s.level === 3 ? T.arrows : 1, hit = []; for (let i = 0; i < n; i++) { const e = list[i] ?? list[0]; hit.push(e); hurtEnemy(game, e, damageOf(s), s); } return hit; },
+  archer(game, s, T, list) { const n = s.level >= 3 ? T.arrows : 1, hit = []; for (let i = 0; i < n; i++) { const e = list[i] ?? list[0]; hit.push(e); hurtEnemy(game, e, damageOf(s), s); } return hit; },
   athena(game, s, T, list) { hurtEnemy(game, list[0], damageOf(s), s); return [list[0]]; },
   ares(game, s, T, list) { const e = list[0]; hurtEnemy(game, e, damageOf(s) * (ENEMIES[e.type].big ? T.vsBig : 1), s); return [e]; },
   poseidon(game, s, T, list) {
-    const { x, z } = list[0], hit = game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= T.splash), wave = s.level === 3 && ++s.shots % T.pushEvery === 0;
+    const { x, z } = list[0], hit = game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= T.splash), wave = s.level >= 3 && ++s.shots % (s.level === 4 ? T.pushTop : T.pushEvery) === 0;
     for (const e of hit) {
       hurtEnemy(game, e, damageOf(s), s); const D = ENEMIES[e.type]; e.slow = T.slow * (D.slowed ?? 1); e.slowT = T.slowSecs;
       if (wave && !D.boss && !e.dead) pushBack(game, e, T.push);
@@ -79,15 +102,25 @@ const SHOOT = {
   },
   zeus(game, s, T, list) {
     const Y = SYNERGIES.surge, hit = []; let e = list[0], dmg = damageOf(s);
-    for (let i = 0; e && i < (s.level === 3 ? T.hitsMax : T.hits); i++) {
+    for (let i = 0; e && i < step3(s, T.hits, T.hitsMax, T.hitsTop); i++) {
       const wet = e.slowT > 0; if (wet) meet(game, 'surge', e.x, e.z);
       hurtEnemy(game, e, dmg * (wet ? Y.dmg : 1), s); hit.push(e); dmg *= T.fade;
-      if (i === 0 && s.level === 3 && !ENEMIES[e.type].boss) e.stun = Math.max(e.stun, T.stun);
+      if (i === 0 && s.level >= 3 && !ENEMIES[e.type].boss) e.stun = Math.max(e.stun, T.stun);
       const from = e, reach = T.jump + (wet ? Y.jump : 0), d = (o) => Math.hypot(o.x - from.x, o.z - from.z);
       e = game.enemies.filter((o) => !o.dead && !hit.includes(o) && d(o) <= reach + 1e-9).sort((a, b) => d(a) - d(b) || a.id - b.id)[0];
     }
     return hit;
   },
+  tyche(game, s, T, list) { const e = list[0], lucky = game.rand() < (s.level >= 3 ? T.luckMax : T.luck); hurtEnemy(game, e, damageOf(s) * (lucky ? T.lucky : 1), s); if (lucky) game.emit('lucky', { x: e.x, z: e.z }); return [e]; },
+  hephaestus(game, s, T, list) { const e = list.find((o) => !(o.burnT > 1e-9)) ?? list[0]; hurtEnemy(game, e, damageOf(s), s); e.burn = T.burn * LEVEL_DMG[s.level - 1]; e.burnT = T.burnSecs; e.melt = s.level >= 3; return [e]; },
+  apollo(game, s, T, list) {
+    const e = list[0], d = Math.hypot(e.x - s.c, e.z - s.r) || 1, ux = (e.x - s.c) / d, uz = (e.z - s.r) / d, dmg = damageOf(s) * (s.level >= 3 && ++s.shots % T.sunEvery === 0 ? T.sun : 1);
+    const hit = list.filter((o) => { const x = o.x - s.c, z = o.z - s.r; return o === e || (x * ux + z * uz > 0 && Math.abs(x * uz - z * ux) <= T.beam); });
+    for (const o of hit) { hurtEnemy(game, o, dmg, s); o.sunT = SYNERGIES.hunt.secs; } return hit;
+  },
+  artemis(game, s, T, list) { const e = list.slice().sort((a, b) => ENEMIES[b.type].speed - ENEMIES[a.type].speed || a.left - b.left || a.id - b.id)[0]; hurtEnemy(game, e, damageOf(s), s); e.moonT = SYNERGIES.hunt.secs; if (s.level >= 3) e.markT = T.markSecs; return [e]; },
+  hermes(game, s, T, list) { const hit = list.slice(0, s.level >= 3 ? 2 : 1); for (const e of hit) hurtEnemy(game, e, damageOf(s), s); return hit; },
+  hades(game, s, T, list) { hurtEnemy(game, list[0], damageOf(s), s); return [list[0]]; },
 };
 
 export function stepTowers(game) {
@@ -95,12 +128,12 @@ export function stepTowers(game) {
     if (s.rubble) continue;
     if (s.shield > 0) s.shield -= DT;
     if (s.building > 0) { s.building -= DT; if (s.building > 1e-9) continue; s.building = 0; s.hp = Math.min(s.max, s.hp + s.max - Math.round(s.max * BUILDING_HP)); game.emit('ready', { r: s.r, c: s.c }); }
-    if (s.hp < s.max && guarded(game, s)) s.hp = Math.min(s.max, s.hp + TOWERS.athena.heal * DT);
+    if (s.hp < s.max) s.hp = Math.min(s.max, s.hp + (hearth(game, s) + (guarded(game, s) ? TOWERS.athena.heal : 0)) * DT);
     if (s.kind === 'wall') continue;
     if (s.rage > 0) s.rage -= DT;
     if (s.stun > 0) { s.stun -= DT; continue; }
     if (s.cd > 0) s.cd -= DT * cdRate(game, s);
-    if (s.cd > 1e-9) continue;
+    if (s.cd > 1e-9 || !TOWERS[s.kind].dmg) continue;
     const T = TOWERS[s.kind], list = targets(game, s.c, s.r, rangeOf(game, s)); if (!list.length) continue;
     if (s.kind === 'ares' && guarded(game, s)) meet(game, 'council', s.c, s.r);
     const hit = SHOOT[s.kind](game, s, T, list); s.cd = T.cd; game.emit('shot', { kind: s.kind, r: s.r, c: s.c, level: s.level, to: hit.map((e) => ({ id: e.id, x: e.x, z: e.z })) });

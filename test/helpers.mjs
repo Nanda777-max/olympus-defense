@@ -1,7 +1,8 @@
 import { Game } from '../src/sim/game.js';
 import { LEVEL1 } from '../src/data/level1.js';
 import { DT } from '../src/sim/game.js';
-export const FRAGS = { archer: 10, athena: 10, ares: 10, poseidon: 10, zeus: 10 };
+import { KINDS } from '../src/data/towers.js';
+export const FRAGS = Object.fromEntries(KINDS.map((k) => [k, 10]));
 export const make = (opts = {}) => { const { coins, ...rest } = opts; const g = new Game({ level: LEVEL1, fragments: { ...FRAGS }, ...rest }); if (coins !== undefined) g.coins = coins; return g; };
 export const build = (g, kind, r, c) => g.command({ type: 'build', kind, r, c });
 export const seen = (g) => g.seen ??= [];

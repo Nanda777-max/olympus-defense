@@ -1,7 +1,7 @@
 // How enemies walk and what they hit.
 import { ENEMIES } from '../data/enemies.js';
 import { key } from './grid.js';
-import { hurtStruct, hurtOlympus } from './combat.js';
+import { hurtEnemy, hurtStruct, hurtOlympus } from './combat.js';
 import { stepBoss } from './bosses.js';
 
 const DT = 1 / 30;
@@ -9,7 +9,7 @@ const solid = (game, r, c) => { const s = game.structs.get(key(r, c)); return s 
 
 // An enemy stands on square (r, c) or is walking from it to `to`.
 export function spawn(game, type, [r, c] = game.grid.gate, extra = {}) {
-  const D = ENEMIES[type], e = { id: game.uid++, type, r, c, x: c, z: r, to: null, trail: [], hp: D.hp, max: D.hp, cd: 0, slow: 0, slowT: 0, stun: 0, left: 0, coins: D.coins, phase: 1, dead: false, pace: 0.95 + game.rand() * 0.1, lane: game.rand() - 0.5, ...extra };
+  const D = ENEMIES[type], e = { id: game.uid++, type, r, c, x: c, z: r, to: null, trail: [], hp: D.hp, max: D.hp, cd: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, melt: false, markT: 0, sunT: 0, moonT: 0, stun: 0, left: 0, coins: D.coins, phase: 1, dead: false, pace: 0.95 + game.rand() * 0.1, lane: game.rand() - 0.5, ...extra };
   if (D.boss) { e.pace = 1; e.lane = 0; e.called = 0; e.slamT = D.slamEvery; e.warnT = 0; }
   e.left = wayOf(game, e).dist(r, c); game.enemies.push(e); game.emit(D.boss ? 'bossArrives' : 'spawn', { id: e.id }); return e;
 }
@@ -47,7 +47,8 @@ function walk(game, e, D) {
 export function stepEnemies(game) {
   for (const e of game.enemies.slice()) {
     if (e.dead || game.over) continue; const D = ENEMIES[e.type];
-    if (e.cd > 0) e.cd -= DT; if (e.slowT > 0) e.slowT -= DT;
+    if (e.cd > 0) e.cd -= DT; if (e.slowT > 0) e.slowT -= DT; if (e.markT > 0) e.markT -= DT; if (e.sunT > 0) e.sunT -= DT; if (e.moonT > 0) e.moonT -= DT;
+    if (e.burnT > 1e-9) { hurtEnemy(game, e, e.burn * DT, 'fire'); e.burnT -= DT; if (e.dead) continue; }
     if (e.stun > 0) { e.stun -= DT; continue; }
     if (D.boss && stepBoss(game, e)) continue;
     walk(game, e, D);

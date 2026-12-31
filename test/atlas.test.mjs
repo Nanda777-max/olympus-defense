@@ -21,16 +21,16 @@ test('a slam warns for 1.5 seconds, then hurts and stuns only what is within 2 s
   assert.equal(types(g, 'slam').length, 1); assert.equal(near.hp, 110); assert.ok(near.stun > 2.5); assert.equal(far.hp, far.max); assert.equal(far.stun, 0);
 });
 test('he calls 6 soldiers at 60% and 6 at 40%, worth no coins', () => {
-  const g = wave(make()), e = boss(g); hurtEnemy(g, e, 1000); run(g, 0.1); assert.equal(g.enemies.length, 1); hurtEnemy(g, e, 50); run(g, 0.1); assert.equal(g.enemies.length, 7); assert.equal(e.phase, 2);
-  hurtEnemy(g, e, 520); run(g, 0.1); assert.equal(g.enemies.length, 13); const had = g.coins; hurtEnemy(g, g.enemies.find((x) => x.type === 'infantry'), 999); assert.equal(g.coins, had);
+  const g = wave(make()), e = boss(g); hurtEnemy(g, e, 900); run(g, 0.1); assert.equal(g.enemies.length, 1); hurtEnemy(g, e, 50); run(g, 0.1); assert.equal(g.enemies.length, 7); assert.equal(e.phase, 2);
+  hurtEnemy(g, e, 440); run(g, 0.1); assert.equal(g.enemies.length, 13); const had = g.coins; hurtEnemy(g, g.enemies.find((x) => x.type === 'infantry'), 999); assert.equal(g.coins, had);
 });
-test('one huge hit from 100% to 10% still calls both groups once', () => { const g = wave(make()), e = boss(g); hurtEnemy(g, e, 2340); run(g, 1); assert.equal(g.enemies.length, 13); assert.equal(e.phase, 3); });
+test('one huge hit from 100% to 10% still calls both groups once', () => { const g = wave(make()), e = boss(g); hurtEnemy(g, e, e.max * 0.9); run(g, 1); assert.equal(g.enemies.length, 13); assert.equal(e.phase, 3); });
 test('below 25% he moves at 0.9 and 100 damage deals 130', () => {
   const g = wave(make()), e = boss(g); assert.equal(round1(speedOf(e)), 0.6); hurtEnemy(g, e, 2000); run(g, 0.05); assert.equal(round1(speedOf(e)), 0.9); assert.equal(round1(hurtEnemy(g, e, 100)), 130);
 });
 test('below 25% the slams stop', () => { const g = wave(make()), e = boss(g); hurtEnemy(g, e, 2000); run(g, 12); assert.equal(types(g, 'slam').length + types(g, 'slamWarning').length, 0); });
-test('he cannot be stunned or pushed, and a 35% slow becomes 17.5%', () => {
-  const g = wave(make()); g.place('poseidon', 5, 3, 3); g.place('zeus', 7, 3, 3); const e = boss(g); let last = e.x; run(g, 10, () => { assert.ok(e.x >= last - 1e-9); last = e.x; assert.equal(e.stun, 0); return false; }); assert.equal(e.slow, 0.175);
+test('he cannot be stunned or pushed, and a 40% slow becomes 20%', () => {
+  const g = wave(make()); g.place('poseidon', 5, 3, 3); g.place('zeus', 7, 3, 3); const e = boss(g); let last = e.x; run(g, 10, () => { assert.ok(e.x >= last - 1e-9); last = e.x; assert.equal(e.stun, 0); return false; }); assert.equal(e.slow, 0.2);
 });
 test('the level is won only when Atlas and every other enemy are dead', () => {
   const g = wave(make()); g.wave = 3; const e = boss(g), i = spawn(g, 'infantry'); hurtEnemy(g, e, 99999); run(g, 0.1); assert.equal(g.phase, 'wave'); for (const x of g.enemies) hurtEnemy(g, x, 9999); hurtEnemy(g, i, 999); run(g, 0.1); assert.equal(g.phase, 'won'); assert.ok(types(g, 'won').length);

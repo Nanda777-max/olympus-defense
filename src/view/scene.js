@@ -1,27 +1,28 @@
 // The battlefield in 3D. Reads the game, never changes it.
 import * as THREE from 'three';
-import { structure, rubble, enemy, temple, gate, rock, mat } from './models.js';
+import { structure, rubble, enemy, shade, temple, gate, rock, mat } from './models.js';
 import { Effects } from './effects.js';
 import { ENEMIES } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { key } from '../sim/grid.js';
 
-const UP = new THREE.Vector3(0, 1, 0), DIR = new THREE.Vector3(-1, 0.816, 1).normalize(), SKY = '#bfe0e6', STORM = '#6f7f95';
+const UP = new THREE.Vector3(0, 1, 0), SKY = '#bfe0e6', STORM = '#6f7f95';
 const plain = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
 export class View {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 140); this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(SKY); this.sky = 0;
     this.scale = 1; this.look = new THREE.Vector3(); this.pads = { top: 70, bottom: 120 };
     this.scene.add(this.hemi = new THREE.HemisphereLight('#ffffff', '#b9a98f', 1.9)); const sun = this.sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(2, 18, 16); sun.target.position.set(10, 0, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.normalBias = 0.04; this.scene.add(sun, sun.target);
     this.world = new THREE.Group(); this.scene.add(this.world); this.fx = new Effects(this.scene); this.ray = new THREE.Raycaster(); this.floor = new THREE.Plane(UP, 0);
-    this.structs = new Map(); this.foes = new Map(); this.bars = []; this.barGeo = new THREE.PlaneGeometry(1, 1);
+    this.dir = new THREE.Vector3(); this.right = new THREE.Vector3(); this.structs = new Map(); this.foes = new Map(); this.ghosts = new Map(); this.bars = []; this.barGeo = new THREE.PlaneGeometry(1, 1);
     this.dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), plain('#ffffff', 0.85), 260); this.dot.frustumCulled = false; this.scene.add(this.dot);
+    this.fire = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.4, 6), new THREE.MeshBasicMaterial({ color: '#ff8a2a' }), 80); this.fire.frustumCulled = false; this.fire.count = 0; this.scene.add(this.fire);
     this.mark = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2), plain('#ffffff', 0.55)); this.mark.position.y = 0.05; this.mark.visible = false;
     this.reach = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72).rotateX(-Math.PI / 2), plain('#ffffff', 0.9)); this.reach.position.y = 0.07; this.reach.visible = false; this.scene.add(this.mark, this.reach); this.still = matchMedia('(prefers-reduced-motion: reduce)');
   }
   start(game) { // build the ground for a new level
-    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = ''; this.shake = 0;
+    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = ''; this.shake = 0;
     const { rows, cols, map } = game.grid; this.rows = rows; this.cols = cols; const base = new THREE.Mesh(new THREE.BoxGeometry(cols + 1.2, 1.4, rows + 1.2), mat('#b9a27d')); base.position.set((cols - 1) / 2, -0.75, (rows - 1) / 2); base.receiveShadow = true; this.world.add(base);
     const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.97, 0.1, 0.97), new THREE.MeshLambertMaterial(), rows * cols), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) { m.setPosition(x, -0.05, r); tiles.setMatrixAt(i, m); tiles.setColorAt(i++, c.set((r + x) % 2 ? '#a9c388' : '#9fba7f')); if (map[r][x] === '#') { const k = rock(r * 7 + x); k.position.set(x, 0, r); this.world.add(k); } }
@@ -33,12 +34,14 @@ export class View {
   recentre() { this.scale = 1; this.look.set((this.cols - 1) / 2, 0, (this.rows - 1) / 2); this.resize(); }
   resize() {
     const w = innerWidth, h = innerHeight, { top, bottom } = this.pads; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); if (!this.cols) return;
-    const span = (this.cols + this.rows + 3.2) * Math.SQRT1_2, tall = span * 0.54 + 2.4, room = Math.max(120, h - top - bottom); this.unit = Math.max(span / w, tall / room) / this.scale; // world units per pixel
+    // Wide screens get the classic diagonal view. Tall ones turn the field so that Olympus is at the top.
+    const up = h > w * 1.15, yaw = up ? 0.22 : Math.PI / 4, tilt = up ? 0.86 : 0.615, sin = Math.sin(yaw), cos = Math.cos(yaw); this.dir.set(-cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)); this.right.set(sin, 0, cos); this.lean = Math.sin(tilt);
+    const long = this.cols + 1.6, wide = this.rows + 1.6, span = long * sin + wide * cos, tall = (long * cos + wide * sin) * this.lean + (up ? 3.4 : 1.6), room = Math.max(120, h - top - bottom); this.unit = Math.max(span / w, tall / room) / this.scale; // world units per pixel
     const c = this.cam, hw = (w * this.unit) / 2, hh = (h * this.unit) / 2, shift = ((top - bottom) / 2) * this.unit; Object.assign(c, { left: -hw, right: hw, top: hh + shift, bottom: -hh + shift });
-    c.position.copy(this.look).addScaledVector(DIR, 60); c.lookAt(this.look); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    c.position.copy(this.look).addScaledVector(this.dir, 60); c.lookAt(this.look); c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
   zoom(f) { this.scale = Math.min(3, Math.max(1, this.scale * f)); this.keep(); }
-  pan(dx, dy) { const k = this.unit * Math.SQRT1_2, u = this.unit * 1.2247; this.look.x += -dx * k + dy * u; this.look.z += -dx * k - dy * u; this.keep(); }
+  pan(dx, dy) { const k = this.unit, u = this.unit / this.lean, { x, z } = this.right; this.look.x += -dx * x * k + dy * z * u; this.look.z += -dx * z * k - dy * x * u; this.keep(); }
   keep() { const mx = (this.cols - 1) / 2, mz = (this.rows - 1) / 2, f = 1 - 1 / this.scale; this.look.x = Math.min(mx + mx * f, Math.max(mx - mx * f, this.look.x)); this.look.z = Math.min(mz + mz * f, Math.max(mz - mz * f, this.look.z)); this.resize(); }
   pick(px, py) { this.ray.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), this.cam); const p = this.ray.ray.intersectPlane(this.floor, new THREE.Vector3()); if (!p) return null; const r = Math.round(p.z), c = Math.round(p.x); return r >= 0 && c >= 0 && r < this.rows && c < this.cols ? { r, c } : null; }
   touch(px, py) { // the building drawn under this point, which may stand in front of another square
@@ -66,7 +69,7 @@ export class View {
   draw(game, dt) {
     const ease = 1 - Math.exp(-dt * 16), seen = new Set();
     for (const s of game.structs.values()) {
-      const id = s.id, look = `${s.level}${s.rubble}`; seen.add(id); let v = this.structs.get(id);
+      const id = s.id, look = `${s.level}${s.rubble}${s.r},${s.c}`; seen.add(id); let v = this.structs.get(id);
       if (!v || v.look !== look) { v?.g.removeFromParent(); const g = s.rubble ? rubble() : structure(s.kind, s.level); g.position.set(s.c, 0, s.r); this.world.add(g); this.structs.set(id, v = { g, look, pop: 0 }); }
       v.pop = Math.min(1, v.pop + dt * 5); const grow = s.building > 0 ? 0.35 + 0.5 * (1 - s.building / 6) : 0.6 + 0.4 * v.pop; v.g.scale.set(1, grow, 1); v.g.rotation.z = s.stun > 0 ? Math.sin(game.tick * 0.9) * 0.05 : 0;
     }
@@ -79,21 +82,30 @@ export class View {
       const swing = Math.max(0, 1 - (game.tick - (e.swing ?? -99)) / 8); v.g.body.position.set(swing * 0.18, this.still.matches ? 0 : Math.abs(Math.sin((game.tick + e.id * 9) * 0.25)) * 0.06, 0); v.g.body.rotation.z = -swing * 0.25; if (e.type === 'atlas') { const sky = v.g.body.getObjectByName('sky'); if (e.phase === 3 && sky.visible) { sky.visible = false; this.fx.burst(p.x, p.z, 3, '#4f7fd1', 0.8); } v.g.body.position.y += e.warnT > 0 ? (1.5 - e.warnT) * 0.25 : 0; this.fx.fill(1 - e.warnT / ENEMIES.atlas.slamWarn); }
     }
     for (const [id, v] of this.foes) if (!alive.has(id)) { v.g.removeFromParent(); this.foes.delete(id); }
+    let n = 0; const m = new THREE.Matrix4(); for (const e of game.enemies) if (e.burnT > 0 && n < 80) { const p = this.foes.get(e.id).g.position; m.makeScale(1, 0.8 + 0.4 * Math.abs(Math.sin(game.tick * 0.5 + e.id)), 1).setPosition(p.x, e.type === 'heavy' ? 1.4 : e.type === 'atlas' ? 2 : 0.9, p.z); this.fire.setMatrixAt(n++, m); } this.fire.count = n; this.fire.instanceMatrix.needsUpdate = true;
+    const up = new Set(); for (const s of game.shades) { up.add(s.id); let g = this.ghosts.get(s.id); if (!g) { g = shade(); g.position.set(s.x, 0, s.z); this.world.add(g); this.ghosts.set(s.id, g); } const dx = s.x - g.position.x, dz = s.z - g.position.z; if (Math.hypot(dx, dz) > 0.01) g.rotation.y = Math.atan2(-dz, dx); g.position.x += dx * ease; g.position.z += dz * ease; g.position.y = 0.12 + Math.sin(game.tick * 0.15 + s.id) * 0.06; }
+    for (const [id, g] of this.ghosts) if (!up.has(id)) { g.removeFromParent(); this.ghosts.delete(id); }
     this.drawBars(game); this.drawRoute(game); this.fx.step(dt);
     const o = game.olympus, fire = this.temple.getObjectByName('fire'); fire.scale.setScalar(0.5 + 0.6 * (o.hp / o.max) + (o.level - 1) * 0.25); this.sky += ((game.weather === 'storm' ? 1 : 0) - this.sky) * Math.min(1, dt * 2); this.scene.background.set(SKY).lerp(new THREE.Color(STORM), this.sky); this.sun.intensity = 2 - this.sky * 1.2; this.hemi.intensity = 1.9 - this.sky * 0.5;
-    this.shake = Math.max(0, this.shake - dt); this.cam.position.copy(this.look).addScaledVector(DIR, 60); if (this.shake > 0 && !this.still.matches) this.cam.position.y += Math.sin(this.shake * 90) * 0.12 * this.shake * 4;
+    this.shake = Math.max(0, this.shake - dt); this.cam.position.copy(this.look).addScaledVector(this.dir, 60); if (this.shake > 0 && !this.still.matches) this.cam.position.y += Math.sin(this.shake * 90) * 0.12 * this.shake * 4;
     this.r.render(this.scene, this.cam);
   }
   bar(i) { let b = this.bars[i]; if (!b) { const g = new THREE.Group(), back = new THREE.Mesh(this.barGeo, new THREE.MeshBasicMaterial({ color: '#2b2230', depthTest: false })), fill = new THREE.Mesh(this.barGeo, new THREE.MeshBasicMaterial({ color: '#59c14a', depthTest: false })); back.renderOrder = 10; fill.renderOrder = 11; g.add(back, fill); this.scene.add(g); b = this.bars[i] = { g, back, fill }; } b.g.visible = true; return b; }
   drawBars(game) {
     let n = 0; const show = (x, y, z, w, share, color) => { const b = this.bar(n++); b.g.position.set(x, y, z); b.g.quaternion.copy(this.cam.quaternion); b.back.scale.set(w + 0.06, 0.15, 1); b.fill.scale.set(Math.max(0.001, w * share), 0.09, 1); b.fill.position.x = -(w * (1 - share)) / 2; b.fill.material.color.set(color); };
     for (const s of game.structs.values()) { if (s.rubble) continue; const top = s.kind === 'wall' ? 1.35 : 2.6; if (s.building > 0) show(s.c, top, s.r, 0.8, 1 - s.building / 6, '#f2b632'); else if (s.hp < s.max - 0.5) show(s.c, top, s.r, 0.8, s.hp / s.max, s.hp < s.max / 3 ? '#ff4b38' : '#59c14a'); }
-    for (const e of game.enemies) { if (e.hp >= e.max || e.type === 'atlas') continue; const p = this.foes.get(e.id)?.g.position; if (p) show(p.x, e.type === 'heavy' ? 1.6 : 1.1, p.z, e.type === 'heavy' ? 0.8 : 0.5, e.hp / e.max, e.slowT > 0 ? '#3fb4e8' : '#ff6a4a'); }
+    for (const e of game.enemies) { if (e.hp >= e.max || e.type === 'atlas') continue; const p = this.foes.get(e.id)?.g.position; if (p) show(p.x, e.type === 'heavy' ? 1.6 : 1.1, p.z, e.type === 'heavy' ? 0.8 : 0.5, e.hp / e.max, e.markT > 0 ? '#e9f04a' : e.slowT > 0 ? '#3fb4e8' : '#ff6a4a'); }
     for (let i = n; i < this.bars.length; i++) this.bars[i].g.visible = false;
+  }
+  icons(kinds, size = 144) { // small pictures of the buildings for buttons and cards
+    const out = {}, scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1.32, -0.68, 0.1, 50); scene.add(new THREE.HemisphereLight('#ffffff', '#b9a98f', 2.2)); const sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(-3, 8, 7); scene.add(sun);
+    cam.position.set(-8, 7.5, 8); cam.lookAt(0, 0.9, 0); this.r.setPixelRatio(1); this.r.setSize(size, size, false); this.r.setClearColor(0, 0);
+    for (const k of kinds) { const g = structure(k); if (k === 'wall') g.scale.setScalar(1.15); scene.add(g); this.r.render(scene, cam); out[k] = this.r.domElement.toDataURL(); scene.remove(g); } this.resize(); return out;
   }
   event(e) {
     if (e.type === 'shot') this.fx.shot(e); else if (e.type === 'kill') this.fx.burst(e.x, e.z, ENEMIES[e.enemy].big ? 1 : 0.5, '#f2b632'); else if (e.type === 'wallBroken' || e.type === 'towerDown') this.fx.burst(e.c, e.r, 1, '#8b8078', 0.6);
     else if (e.type === 'slamWarning') this.fx.warn(e); else if (e.type === 'slamOff') this.fx.unwarn(); else if (e.type === 'slam') { this.fx.unwarn(); this.fx.burst(e.x, e.z, e.r, '#ff4b38', 0.5); this.shake = 0.35; }
+    else if (e.type === 'lucky') this.fx.burst(e.x, e.z, 0.8, '#4fae6b', 0.4); else if (e.type === 'shade') this.fx.burst(e.x, e.z, 0.7, '#7de0b0', 0.5);
     else if (e.type === 'push') this.fx.burst(e.x, e.z, 1.8, '#d6f3ff', 0.6); else if (e.type === 'shield') this.fx.burst(e.c, e.r, 0.8, '#ffffff', 0.4); else if (e.type === 'built' || e.type === 'upgraded' && !e.base) this.fx.burst(e.c, e.r, 0.9, '#ffffff', 0.35);
   }
 }

@@ -2,8 +2,8 @@
 export const WALL = { name: 'Wall', cost: 3, hp: [120, 240, 400], upgrade: [10, 20], limit: 40 };
 export const OLYMPUS = { hp: [1000, 1300, 1700], upgrade: [120, 220], shoot: { level: 3, dmg: 12, cd: 1, range: 4 } };
 export const PRICES = {
-  upgrade: [0.7, 1.2],   // share of the build cost for levels 2 and 3
-  fragments: [0, 10],    // fragments for levels 2 and 3
+  upgrade: [0.7, 1.2, 1.8], // share of the build cost for levels 2, 3 and 4
+  fragments: [0, 10, 25],   // fragments for levels 2, 3 and 4
   repair: 0.5,           // share of what was spent, for a full repair
   sell: 0.5,
   rebuild: 0.6,
