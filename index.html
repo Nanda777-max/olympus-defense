@@ -40,13 +40,15 @@
 <section id="collection" class="screen sheet" hidden>
   <header><h1>Towers and boxes</h1><span id="count"></span><button id="colBack">Menu</button></header>
   <div class="boxes"><div class="buy"><div class="chest" aria-hidden="true"><i></i></div><div><h2>Reward box</h2><p>One card for a random tower. Rarity is drawn first, then a god in that tier.</p><div class="row"><button id="openFree"></button><button id="openBuy"></button></div><p id="boxWhy" class="why"></p><p id="boxNote" class="small"></p></div></div><div id="odds"></div></div>
+  <div id="titan" class="boxes"><div class="buy"><div class="chest sky" aria-hidden="true"><i></i></div><div><h2>Titan Chest</h2><p>Three cards, and at least one is Rare or better. You get one the first time you beat each Titan.</p><div class="row"><button id="openTitan" class="go"></button></div><p id="titanNote" class="small"></p></div></div></div>
+  <div class="boxes uni"><div class="buy"><div class="token" aria-hidden="true"></div><div><h2>Universal Fragments: <span id="uniCount"></span></h2><p id="uniText"></p><p id="uniNote" class="small"></p></div></div></div>
   <div id="gods"></div>
 </section>
 <section id="reveal" class="screen" hidden role="dialog" aria-modal="true" aria-label="Reward box">
-  <div id="chest"><div class="chest shake" aria-hidden="true"><i></i></div><button id="skip">Skip</button></div>
-  <div id="prize" hidden aria-live="polite"><p id="prizeRarity"></p><div class="halo"><img id="prizeImg" alt="" width="220" height="220"></div><h2 id="prizeName"></h2><p id="prizeTitle"></p><p id="prizeText"></p><div class="row"><button id="place" class="go"></button><button id="prizeOk">Continue</button></div></div>
+  <div id="chest"><div class="lift"><b class="globe" aria-hidden="true"></b><div class="chest shake" aria-hidden="true"><i></i></div></div><p id="chestName"></p><div id="reel" aria-hidden="true" hidden><div></div></div><button id="skip">Skip</button></div>
+  <div id="prize" hidden aria-live="polite"><p id="prizeCount"></p><p id="prizeRarity"></p><div class="halo"><img id="prizeImg" alt="" width="220" height="220"></div><h2 id="prizeName"></h2><p id="prizeTitle"></p><p id="prizeText"></p><p id="prizeUni"></p><div id="prizeAll" aria-hidden="true"></div><div class="row"><button id="place" class="go"></button><button id="prizeOk">Continue</button></div></div>
 </section>
-<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="swap" hidden>Save this base instead</button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
+<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="endTitan" class="go" hidden></button><button id="swap" hidden>Save this base instead</button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
 <noscript><p class="fail">Olympus Defense needs JavaScript.</p></noscript>
 <p id="fail" class="fail" hidden>This browser could not start the 3D view. Try another browser, or turn on hardware acceleration.</p>
 <script type="module" src="src/main.js"></script>

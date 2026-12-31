@@ -21,7 +21,7 @@ Then open http://localhost:5240.
 3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.
 4. Click a building to upgrade, repair, move, sell or rebuild it. Moving is free, and selling returns half. Both only work between waves. Repairs are instant between waves and take up to 8 seconds during one. Click the temple to strengthen Olympus.
 5. Beat Atlas in wave 4. If Olympus reaches 0 health, the level is lost.
-6. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy more boxes between waves, and a new tower can be placed at once.
+6. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy up to three boxes between waves, and a new tower can be placed at once.
 
 | Key | Action |
 | --- | --- |
@@ -39,7 +39,7 @@ Then open http://localhost:5240.
 - Upgrades to levels 3 and 4 need fragments, which come from duplicate cards. They are used up when you win and come back when you lose.
 - Walls can only be built between waves. A tower built during a wave takes 6 seconds, and may not stand on the enemy route.
 - Poseidon and Zeus work well together. So do Athena and Ares, and Artemis and Apollo.
-- Winning saves your base. If you already had a base, you choose which one to keep. Coins you earned and did not spend go to a treasury that buys boxes. A replay with your saved base pays one box for winning, and nothing more. You can play again with it, or from an empty field.
+- Winning saves your base. If you already had a base, you choose which one to keep. Coins you earned and did not spend go to a treasury that buys boxes. Your first win on a level gives a reward box, and the first win over a Titan gives a Titan Chest with three cards. Each level sells three boxes, and losing or replaying never refills them. Every card also gives 2 Universal Fragments, which swap for a card of a locked Rare or Epic god you choose. Later wins pay coins only, and a replay with your saved base pays 20. You can play again with it, or from an empty field.
 - Progress is saved in this browser only.
 
 ## Change the numbers

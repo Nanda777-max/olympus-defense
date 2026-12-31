@@ -8,8 +8,8 @@ import { turtle } from './plans.mjs';
 const { fresh, bankWin } = saving;
 
 test('starting coins never reach the treasury', () => { const s = fresh(), g = make(); g.earn(40); bankWin(s, g); assert.equal(s.collection.coins, 40); });
-test('a replay with a finished base pays its win box, but its coins buy no boxes', () => {
-  const s = fresh(), g = make({ paysBoxes: false }); g.earn(500); assert.equal(g.boxCoins, 0); assert.match(g.can({ type: 'buyBox' }).reason, /saved base/); bankWin(s, g); assert.equal(s.collection.coins, 0); assert.equal(s.collection.boxes, 4);
+test('a replay with a finished base pays a few set coins, and its own coins buy no boxes', () => {
+  const s = fresh(), g = make({ paysBoxes: false }); g.earn(500); assert.equal(g.boxCoins, 0); assert.match(g.can({ type: 'buyBox' }).reason, /saved base/); s.cleared = [1]; bankWin(s, g); assert.equal(s.collection.coins, g.level.replayCoins); assert.equal(s.collection.boxes, 3);
 });
 test('a repair during a wave takes time, one between waves does not', () => {
   const g = make({ coins: 9999 }); build(g, 'zeus', 2, 2); const s = g.structs.get('2,2'); s.hp = 10; g.command({ type: 'repair', r: 2, c: 2 }); assert.equal(s.hp, s.max);

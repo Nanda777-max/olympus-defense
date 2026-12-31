@@ -26,5 +26,6 @@ export const LEVEL1 = {
   bonus: [40, 60, 80, 0],
   boss: 'atlas',
   events: { 2: 'storm' },
-  rewardBoxes: 1,
+  rewardBoxes: 1,   // for the first win only. Beating the boss for the first time also gives the Titan Chest
+  replayCoins: 20,  // what a win with the saved base pays, as that base wins almost by itself
 };

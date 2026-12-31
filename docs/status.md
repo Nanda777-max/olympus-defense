@@ -10,6 +10,9 @@ Updated 31 December 2026. Level 1 is playable from start to finish.
 - Three synergies: Storm Surge, War Council and Moonlit Hunt.
 - Four enemy types, four waves, a storm in wave 3, and Atlas with his three phases.
 - Cards, reward boxes, visible odds, both guarantees, fragments, the treasury and the collection screen.
+- A jackpot spin before every card.
+- A limit of three boxes sold per level, and Universal Fragments that swap for a chosen Rare or Epic card.
+- First-win rewards and the Titan Chest. Older saves are brought up to date, and a player who had already beaten Atlas gets his chest.
 - Win and loss screens, a saved base, and saving in the browser.
 - Mouse and touch, with keyboard shortcuts. On a tall screen the battlefield turns so it fits.
 - Automatic tests for the rules, balance, saving and touch handling.
@@ -46,7 +49,7 @@ These come from scripted players who follow a fixed plan. Real players will find
 | 790 coins may be too generous | Doing nothing, only walls, and careless placement always lose. Common towers alone can win, with less of Olympus left |
 | Free changes between levels may remove commitment | Still open. Upgrades and selling at half price cost something, but moving does not. It needs a second level to judge |
 
-Box price: buying three boxes in level 1 turns some certain wins into losses. So a box is a real choice against a tower.
+Box price: over 80 scripted games, buying no box won 78, one 58, two 44 and three 33. So a box is a real choice against a tower.
 
 ## Known limits
 
@@ -54,6 +57,7 @@ Box price: buying three boxes in level 1 turns some certain wins into losses. So
 - Boxes are drawn in the browser, so a player could edit their own save. That is harmless alone, but multiplayer will need a check.
 - On a phone a square is about 15 to 20 pixels wide. The first tap only previews, and pinching zooms in.
 - Balance is tested on level 1 only.
+- Collecting is slow with one level, because replays no longer give boxes. New levels and Titans will add more.
 - Squares cannot be chosen with the keyboard.
 - If the browser blocks storage, the win screen still says the base is saved.
 - While a box is being opened, Shift+Tab can reach the page behind it.

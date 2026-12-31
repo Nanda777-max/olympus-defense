@@ -2,32 +2,38 @@
 import { Game, DT } from './sim/game.js';
 import { LEVEL1 } from './data/level1.js';
 import { TOWERS } from './data/towers.js';
-import { openBox, buyBox, collected, draw } from './sim/boxes.js';
+import { openBox, buyBox, openChest, collected, swap } from './sim/boxes.js';
 import { rng } from './sim/rng.js';
 import { rangeOf } from './sim/combat.js';
-import { load, store, bankWin, keepBase } from './save.js';
+import { load, store, bankWin, keepBase, boxesLeft, buyInLevel } from './save.js';
 import { View } from './view/scene.js';
 import { listen, letGo } from './ui/input.js';
 import { news, toast } from './ui/hud.js';
 import { toolsOf, makeBar, drawBar, drawPanel, drawHud } from './ui/panels.js';
-import { setIcons, drawCollection, reveal, revealing, skipReveal } from './ui/collection.js';
+import { TITANS } from './data/boxes.js';
+import { setIcons, drawCollection, chestLabel, swapLabel, reveal, revealing, skipReveal } from './ui/collection.js';
 import { KINDS } from './data/towers.js';
 
 const $ = (id) => document.getElementById(id), disk = (() => { try { return localStorage; } catch { return null; } })(), rand = rng((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
 const save = load(disk); let view, game = null, mode = 'menu', tool = null, sel = null, pending = '', lag = 0, last = 0, speed = 1, withBase = false, moving = null, icons = {};
 const SCREENS = ['menu', 'paused', 'collection', 'end'];
-function show(id) { mode = id; for (const s of SCREENS) $(s).hidden = s !== id; $('play').hidden = !game || id === 'menu' || id === 'collection'; if (id === 'menu') drawMenu(); if (id === 'collection') { drawCollection(save.collection, game); $('collection').scrollTop = 0; } if (id === 'play') { last = performance.now(); lag = 0; } if (id !== 'play') document.querySelector(`#${id} .go`)?.focus(); }
+function show(id) { mode = id; for (const s of SCREENS) $(s).hidden = s !== id; $('play').hidden = !game || id === 'menu' || id === 'collection'; if (id === 'menu') drawMenu(); if (id === 'collection') { drawCollection(save.collection, game, save.titans); $('collection').scrollTop = 0; } if (id === 'play') { last = performance.now(); lag = 0; } if (id !== 'play') document.querySelector(`#${id} .go:not([hidden])`)?.focus(); }
 
-function drawMenu() { $('playBase').hidden = !save.base; $('record').textContent = save.wins ? `Won ${save.wins} ${save.wins === 1 ? 'time' : 'times'}. Best: ${save.best} Olympus health left.` : ''; $('openBoxes').textContent = `Towers and boxes${save.collection.boxes ? ` (${save.collection.boxes} to open)` : ''}`; }
+function drawMenu() { $('playBase').hidden = !save.base; $('record').textContent = save.wins ? `Won ${save.wins} ${save.wins === 1 ? 'time' : 'times'}. Best: ${save.best} Olympus health left.` : `First win: a reward box and ${TITANS[LEVEL1.boss].name}'s Titan Chest.`; const ready = save.collection.boxes + save.collection.chests.length; $('openBoxes').textContent = `Towers and boxes${ready ? ` (${ready} to open)` : ''}`; }
 function begin(base) {
-  withBase = base; game = new Game({ level: LEVEL1, seed: Math.floor(rand() * 1e9) + 1, fragments: save.collection.fragments, unlocked: collected(save.collection), base: base ? save.base : null, paysBoxes: !base });
+  withBase = base; game = new Game({ level: LEVEL1, seed: Math.floor(rand() * 1e9) + 1, fragments: save.collection.fragments, unlocked: collected(save.collection), base: base ? save.base : null, paysBoxes: !base, boxStock: boxesLeft(save, LEVEL1.id) });
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') globalThis.olympus = { game, view, save }; // for testing on this computer only
   makeBar(game, icons, choose); choose(null); pick(null); view.start(game); show('play'); layout(); document.activeElement?.blur();
 }
+function earned({ boxes, chest, coins }) {
+  const got = [boxes && 'a reward box', chest && `${TITANS[chest].name}'s Titan Chest`, coins && `${coins} coins for the treasury`].filter(Boolean), list = got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got.at(-1)}` : got[0];
+  return !got.length ? 'You spent every coin, so none go to the treasury.' : `${boxes || chest ? 'First win! ' : ''}You earned ${list}.`;
+}
+function offerChest() { const next = save.collection.chests[0]; $('endTitan').hidden = !next; $('again').classList.toggle('go', !next); if (next) $('endTitan').textContent = chestLabel(next); }
 function finish(won) {
-  const kept = won && bankWin(save, game, withBase), coins = game.boxCoins; if (won) store(disk, save); $('swap').hidden = !won || kept;
+  const pay = won ? bankWin(save, game, withBase) : {}, { kept } = pay; if (won) store(disk, save); offerChest(); $('swap').hidden = !won || kept;
   choose(null); pick(null); $('endTitle').textContent = won ? 'Olympus stands' : 'Olympus has fallen';
-  $('endText').textContent = won ? `Atlas is beaten, with ${Math.ceil(game.olympus.hp)} of ${game.olympus.max} Olympus health left. You earned a reward box${coins ? ` and ${coins} coins for the treasury` : ''}. ${kept ? 'Your base is saved.' : 'Your older base is still the saved one. Saving this one replaces it.'}` : `You reached wave ${game.wave + 1} of ${LEVEL1.waves.length}. ${game.wave === 3 ? 'Atlas ignores mazes. Put strong towers near the straight line to Olympus.' : 'Towers near Olympus also cover the spot where enemies stop to attack it.'}${game.boxSpent ? ' You keep everything from the boxes you opened.' : ''}`;
+  $('endText').textContent = won ? `Atlas is beaten, with ${Math.ceil(game.olympus.hp)} of ${game.olympus.max} Olympus health left. ${earned(pay)} ${kept ? 'Your base is saved.' : 'Your older base is still the saved one. Saving this one replaces it.'}` : `You reached wave ${game.wave + 1} of ${LEVEL1.waves.length}. ${game.wave === 3 ? 'Atlas ignores mazes. Put strong towers near the straight line to Olympus.' : 'Towers near Olympus also cover the spot where enemies stop to attack it.'}${game.boxSpent ? ' You keep everything from the boxes you opened.' : ''}`;
   setTimeout(() => { if (game?.over) show('end'); }, 1100);
 }
 
@@ -59,12 +65,16 @@ function pause(on) { if (on && mode === 'play' && !game.over) show('paused'); el
 const inLevel = () => (game && !game.over ? game : null);
 function openCollection() { if (mode !== 'play' && mode !== 'menu') return; if (inLevel()) { choose(null); pick(null); } show('collection'); }
 function leaveCollection() { show(inLevel() ? 'play' : 'menu'); }
-function open(kind) { // the reward is saved before the player sees it, so a reload changes nothing
-  const c = save.collection, g = inLevel(); if (revealing() || (g && !g.resting)) return; let got = null;
-  if (kind === 'free') got = openBox(c, rand); else if (g) { if (g.command({ type: 'buyBox' }).ok) got = draw(c, rand); } else got = buyBox(c, rand);
-  if (!got) return; store(disk, save);
-  if (g) { g.command({ type: 'reward', kind: got.kind, unlock: got.unlocked, fragments: got.fragments }); if (got.unlocked) makeBar(g, icons, choose); }
-  drawCollection(c, g); reveal(got, { canPlace: !!g, done: (place) => { if (place) { show('play'); choose(got.kind); } } });
+let armed = null; // a swap cannot be undone, so it takes two taps
+function askSwap(b) {
+  if (b && armed === b) { armed = null; open('swap', b.dataset.swap); return; } if (armed) { armed.textContent = swapLabel(armed.dataset.swap); armed.classList.remove('go'); } armed = b; if (b) { b.textContent = swapLabel(b.dataset.swap, true); b.classList.add('go'); }
+}
+function open(kind, god) { // the reward is saved before the player sees it, so a reload changes nothing
+  const c = save.collection, g = inLevel(); if (revealing() || (g && !g.resting)) return; let got = null, titan = null;
+  if (kind === 'titan') { const chest = openChest(c, rand); got = chest?.cards; titan = chest?.titan; } else if (kind === 'swap') got = swap(c, god); else if (kind === 'free') got = openBox(c, rand); else if (g) got = buyInLevel(save, g, rand); else got = buyBox(c, rand);
+  if (!got) return; store(disk, save); const cards = titan ? got : [got];
+  if (g) { for (const b of cards) g.command({ type: 'reward', kind: b.kind, unlock: b.unlocked, fragments: b.fragments }); if (cards.some((b) => b.unlocked)) makeBar(g, icons, choose); }
+  drawCollection(c, g, save.titans); reveal(cards, { titan, spinning: kind !== 'swap', canPlace: !!g, done: (place) => { if (place) { show('play'); choose(cards[0].kind); } else if (mode === 'end') { offerChest(); document.querySelector('#end .go:not([hidden])').focus(); } } });
 }
 
 // ---------------------------------------------------------------- loop
@@ -84,7 +94,7 @@ if (view) {
   icons = view.icons(['wall', ...KINDS]); setIcons(icons); show('menu');
   listen($('field'), view, { tap, hover: (x, y) => { if (mode !== 'play' || !(tool || moving) || game.over) return; const at = view.pick(x, y), s = at && game.structs.get(`${at.r},${at.c}`); if (at && !(s && !s.rubble)) look(at); else view.clearGhost(); }, leave: () => { if (tool || moving) view.clearGhost(); } });
   const on = (id, f) => { $(id).onclick = f; };
-  on('playNew', () => begin(false)); on('playBase', () => begin(true)); on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy'));
+  on('playNew', () => begin(false)); on('playBase', () => begin(true)); on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy')); on('openTitan', () => open('titan')); on('collection', (e) => askSwap(e.target.closest('[data-swap]'))); on('endTitan', () => open('titan'));
   on('start', startWave); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endText').textContent = 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(withBase)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });
   addEventListener('click', (e) => { if (mode === 'play') letGo(e, document); }); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   addEventListener('keydown', (e) => {
