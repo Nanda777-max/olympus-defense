@@ -1,0 +1,11 @@
+import { Game } from '../src/sim/game.js';
+import { LEVEL1 } from '../src/data/level1.js';
+import { DT } from '../src/sim/game.js';
+export const FRAGS = { archer: 10, athena: 10, ares: 10, poseidon: 10, zeus: 10 };
+export const make = (opts = {}) => { const { coins, ...rest } = opts; const g = new Game({ level: LEVEL1, fragments: { ...FRAGS }, ...rest }); if (coins !== undefined) g.coins = coins; return g; };
+export const build = (g, kind, r, c) => g.command({ type: 'build', kind, r, c });
+export const seen = (g) => g.seen ??= [];
+export const run = (g, secs, stop = () => false) => { for (let i = 0; i < Math.round(secs / DT); i++) { g.step(); seen(g).push(...g.events.splice(0)); if (stop(g)) return true; } return false; };
+export const barriers = (cols, free) => { const out = []; for (const [c, gap] of Object.entries(cols)) for (let r = 0; r < 13; r++) if (r !== gap && free(r, +c)) out.push([r, +c]); return out; };
+export const maze = (g, cols) => { const had = g.coins; g.coins = 9999; for (const [r, c] of barriers(cols, (r, c) => g.grid.free(r, c))) { const res = build(g, 'wall', r, c); if (!res.ok) throw new Error(res.reason); } g.coins = had; };
+export const round1 = (n) => Math.round(n * 10) / 10;

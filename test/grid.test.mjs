@@ -5,7 +5,7 @@ import { LEVEL1 } from '../src/data/level1.js';
 import { rng } from '../src/sim/rng.js';
 
 const grid = new Grid(LEVEL1.map), none = new Map();
-export const barriers = (cols) => { const m = new Map(); for (const [c, gap] of Object.entries(cols)) for (let r = 0; r < 13; r++) if (r !== gap && grid.free(r, +c)) m.set(`${r},${c}`, { kind: 'wall', hp: 120, r, c: +c }); return m; };
+const barriers = (cols) => { const m = new Map(); for (const [c, gap] of Object.entries(cols)) for (let r = 0; r < 13; r++) if (r !== gap && grid.free(r, +c)) m.set(`${r},${c}`, { kind: 'wall', hp: 120, r, c: +c }); return m; };
 
 test('empty field takes 17 steps', () => assert.equal(grid.route('open', none).length - 1, 17));
 test('three barriers take 52 steps and 29 walls', () => {
