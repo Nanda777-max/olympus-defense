@@ -23,7 +23,7 @@ function card(k, c) {
 export function offers(c, game) {
   const busy = game && !game.resting ? 'Boxes can only be opened between waves' : '', price = `${BOX.price} coins`;
   const free = { ok: c.boxes > 0 && !busy, why: busy, label: `Open a free box (${c.boxes})` };
-  if (game) { const can = game.can({ type: 'buyBox' }); return { free, buy: { ok: can.ok, why: busy || (can.ok ? '' : can.reason), label: `Buy a box: ${price}`, note: `You can spend ${game.boxCoins} coins on boxes. Only coins earned in this level count. You have ${Math.floor(game.coins)}.` } }; }
+  if (game) { const can = game.can({ type: 'buyBox' }); return { free, buy: { ok: can.ok, why: busy || (can.ok ? '' : can.reason), label: `Buy a box: ${price}`, note: !game.paysBoxes ? '' : `You can spend ${game.boxCoins} coins on boxes. Only coins earned in this level count. You have ${Math.floor(game.coins)}.` } }; }
   return { free, buy: { ok: c.coins >= BOX.price, why: c.coins >= BOX.price ? '' : 'Not enough coins in the treasury', label: `Buy a box: ${price}`, note: `Treasury: ${c.coins} coins. Coins left after a win go here, and only buy boxes.` } };
 }
 export function drawCollection(c, game) {

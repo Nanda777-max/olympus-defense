@@ -7,6 +7,9 @@ export class Tap { // tells a tap from a drag or a pinch
   cancel(id) { this.on.delete(id); if (!this.on.size) this.spoilt = false; }
 }
 
+// After a mouse or touch click, Space must not press the same button again. Keyboard users keep their place.
+export function letGo(e, doc) { if (e.detail > 0) doc.activeElement?.blur?.(); }
+
 export function listen(el, view, { tap, hover, leave }) {
   const taps = new Tap(), at = new Map(); let gap = 0;
   const spread = () => { const [a, b] = [...at.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };

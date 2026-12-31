@@ -2,7 +2,7 @@
 // The screen reads this state, sends commands, and drains `events`.
 import { TOWERS, KINDS } from '../data/towers.js';
 import { BOX } from '../data/boxes.js';
-import { WALL, OLYMPUS, BUILD_SECS, BUILDING_HP, EARLY_COIN } from '../data/economy.js';
+import { WALL, OLYMPUS, BUILD_SECS, BUILDING_HP, MEND_SECS, EARLY_COIN } from '../data/economy.js';
 import { Grid, key } from './grid.js';
 import { rng } from './rng.js';
 import { queueFor } from './waves.js';
@@ -14,10 +14,10 @@ export const DT = 1 / 30;
 const no = (reason) => ({ ok: false, reason }), yes = (cost = 0) => ({ ok: true, cost });
 
 export class Game {
-  constructor({ level, seed = 1, fragments = {}, base = null, unlocked = KINDS }) {
+  constructor({ level, seed = 1, fragments = {}, base = null, unlocked = KINDS, paysBoxes = true }) {
     this.level = level; this.grid = new Grid(level.map); this.rand = rng(seed);
     this.tick = 0; this.phase = 'prep'; this.coins = level.coins; this.wave = 0; this.breakT = 0; this.waveT = 0;
-    this.fragments = { ...fragments }; this.unlocked = new Set(unlocked); this.used = {}; this.earned = 0; this.boxSpent = 0; this.shades = []; this.structs = new Map(); this.enemies = []; this.queue = []; this.events = []; this.log = [];
+    this.fragments = { ...fragments }; this.unlocked = new Set(unlocked); this.used = {}; this.earned = 0; this.paysBoxes = paysBoxes; this.boxSpent = 0; this.shades = []; this.structs = new Map(); this.enemies = []; this.queue = []; this.events = []; this.log = [];
     this.uid = 1; this.met = new Set(); this.kills = 0; this.dirty = true;
     const lv = base?.olympus ?? 1, hp = OLYMPUS.hp[lv - 1]; this.olympus = { hp, max: hp, level: lv, cd: 0 };
     for (const s of base?.structs ?? []) this.place(s.kind, s.r, s.c, s.level, s.spent);
@@ -26,11 +26,11 @@ export class Game {
   get resting() { return this.phase === 'prep' || this.phase === 'break'; }
   get weather() { return this.phase === 'wave' ? this.level.events?.[this.wave] ?? null : null; }
   get forecast() { return this.resting ? this.level.events?.[this.wave] ?? null : null; }
-  get boxCoins() { return Math.max(0, Math.floor(Math.min(this.coins, this.earned - this.boxSpent))); } // the starting coins cannot buy boxes
+  get boxCoins() { return !this.paysBoxes ? 0 : Math.max(0, Math.floor(Math.min(this.coins, this.earned - this.boxSpent))); } // the starting coins cannot buy boxes
   get walls() { let n = 0; for (const s of this.structs.values()) if (s.kind === 'wall') n++; return n; }
 
   place(kind, r, c, level = 1, spent = buildCost(kind)) {
-    const max = maxHp(kind, level), s = { id: this.uid++, kind, r, c, level, hp: max, max, spent, cd: 0, stun: 0, building: 0, rubble: false, shield: 0, shots: 0, rage: 0 };
+    const max = maxHp(kind, level), s = { id: this.uid++, kind, r, c, level, hp: max, max, spent, cd: 0, stun: 0, building: 0, mend: 0, rubble: false, shield: 0, shots: 0, rage: 0 };
     this.structs.set(key(r, c), s); this.dirty = true; return s;
   }
   earn(n) { this.coins += n; this.earned += n; }
@@ -60,7 +60,7 @@ export class Game {
       if (this.olympus.level >= OLYMPUS.hp.length) return no('Olympus is at its highest level');
       return this.pay(OLYMPUS.upgrade[this.olympus.level - 1]);
     }
-    if (type === 'buyBox') return !this.resting ? no('Boxes can only be opened between waves') : this.coins < BOX.price ? no('Not enough coins') : this.boxCoins < BOX.price ? no(`Earn ${BOX.price - this.boxCoins} more coins from kills and waves`) : yes(BOX.price);
+    if (type === 'buyBox') return !this.resting ? no('Boxes can only be opened between waves') : !this.paysBoxes ? no('Playing with your saved base earns one box for winning, but its coins cannot buy more') : this.coins < BOX.price ? no('Not enough coins') : this.boxCoins < BOX.price ? no(`Earn ${BOX.price - this.boxCoins} more coins from kills and waves`) : yes(BOX.price);
     if (type === 'reward') return Object.hasOwn(TOWERS, cmd.kind) ? yes() : no('Unknown tower'); // what the box held
     if (type === 'build') return this.canBuild(cmd, s);
     if (!s) return no('Nothing is built here');
@@ -72,7 +72,7 @@ export class Game {
       if (!this.grid.free(cmd.tr, cmd.tc)) return no('You cannot build here');
       return this.structs.has(key(cmd.tr, cmd.tc)) ? no('Something is already here') : yes();
     }
-    if (type === 'repair') return s.building ? no('It is still being built') : s.hp >= s.max ? no('It is not damaged') : this.pay(repairCost(s));
+    if (type === 'repair') return s.building ? no('It is still being built') : s.mend > 0 ? no('It is being repaired') : s.hp >= s.max ? no('It is not damaged') : this.pay(repairCost(s));
     if (type === 'upgrade') {
       const up = upgradeCost(s);
       if (!up) return no('It is at its highest level');
@@ -103,10 +103,10 @@ export class Game {
     const { type, kind, r, c } = cmd, s = this.structs.get(key(r, c));
     this.log.push({ tick: this.tick, cmd: { ...cmd } }); this.coins -= res.cost;
     if (type === 'build') { this.raise(this.place(kind, r, c)); this.emit('built', { kind, r, c }); }
-    else if (type === 'rebuild') { s.rubble = false; s.hp = s.max; s.cd = s.stun = 0; this.dirty = true; this.raise(s); this.emit('built', { kind: s.kind, r, c }); }
+    else if (type === 'rebuild') { s.rubble = false; s.hp = s.max; s.cd = s.stun = s.mend = 0; this.dirty = true; this.raise(s); this.emit('built', { kind: s.kind, r, c }); }
     else if (type === 'sell') { this.coins += sellValue(s); this.structs.delete(key(r, c)); this.dirty = true; this.emit('sold', { r, c }); }
     else if (type === 'move') { this.structs.delete(key(r, c)); s.r = cmd.tr; s.c = cmd.tc; this.structs.set(key(s.r, s.c), s); this.dirty = true; this.emit('moved', { r: s.r, c: s.c }); }
-    else if (type === 'repair') { s.hp = s.max; this.emit('repaired', { r, c }); }
+    else if (type === 'repair') { if (this.resting) s.hp = s.max; else s.mend = s.max - s.hp; this.emit('repaired', { r, c }); }
     else if (type === 'upgrade') {
       const up = upgradeCost(s); if (up.fragments) { this.fragments[s.kind] -= up.fragments; this.used[s.kind] = (this.used[s.kind] || 0) + up.fragments; }
       s.level++; s.spent += up.coins; const max = maxHp(s.kind, s.level); s.hp += max - s.max; s.max = max; this.emit('upgraded', { r, c, level: s.level });
@@ -130,11 +130,15 @@ export class Game {
     if (this.phase === 'break') { this.breakT -= DT; if (this.breakT <= 0) this.beginWave(); }
     if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) spawn(this, this.queue.shift().type); }
     stepEnemies(this); if (this.over) return;
-    stepTowers(this); stepShades(this);
+    this.stepRepairs(DT); stepTowers(this); stepShades(this);
     this.enemies = this.enemies.filter((e) => !e.dead);
     if (this.phase === 'wave' && !this.queue.length && !this.enemies.length) this.endWave();
   }
+  stepRepairs(secs) { // `mend` is the health a repair still has to give back
+    for (const s of this.structs.values()) if (s.mend > 0) { if (s.rubble) { s.mend = 0; continue; } const n = Math.min(s.mend, (s.max / MEND_SECS) * secs); s.mend -= n; s.hp = Math.min(s.max, s.hp + n); if (s.mend < 1e-6) s.mend = 0; }
+  }
   endWave() {
+    this.stepRepairs(MEND_SECS);
     const bonus = this.level.bonus[this.wave] ?? 0; this.earn(bonus); this.shades = []; mendOlympus(this); this.emit('waveClear', { wave: this.wave, bonus });
     if (this.wave === this.level.waves.length - 1) { this.phase = 'won'; this.emit('won'); return; }
     this.wave++; this.phase = 'break'; this.breakT = this.level.breakSecs;
@@ -146,7 +150,7 @@ export class Game {
     return { tick, phase, coins, earned, boxSpent, unlocked: [...this.unlocked], shades: this.shades.map((s) => ({ ...s })), wave, breakT, waveT, olympus: { ...olympus }, fragments: { ...fragments }, kills, queue: queue.slice(), structs: [...this.structs.values()].map((s) => ({ ...s })), enemies: this.enemies.map((e) => ({ ...e })) };
   }
 
-  exportBase() {
-    return { olympus: this.olympus.level, structs: [...this.structs.values()].filter((s) => !s.rubble).map(({ kind, r, c, level, spent }) => ({ kind, r, c, level, spent })) };
+  exportBase() { // ruins come back repaired
+    return { olympus: this.olympus.level, structs: [...this.structs.values()].map(({ kind, r, c, level, spent }) => ({ kind, r, c, level, spent })) };
   }
 }

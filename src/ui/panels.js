@@ -1,6 +1,6 @@
 // The build bar and the card for whatever is selected.
 import { TOWERS, KINDS, LEVEL_DMG, MAX_LEVEL } from '../data/towers.js';
-import { WALL, OLYMPUS } from '../data/economy.js';
+import { WALL, OLYMPUS, MEND_SECS } from '../data/economy.js';
 import { SYNERGIES } from '../data/synergies.js';
 import { buildCost, upgradeCost, repairCost, sellValue, rebuildCost, maxHp } from '../sim/economy.js';
 import { damageOf, rangeOf, synergiesOf } from '../sim/combat.js';
@@ -29,7 +29,7 @@ export function drawPanel(g, sel, act, move, close) {
     else {
       rows.push(['Health', `${Math.ceil(s.hp)} / ${s.max}`]); if (T) { if (T.dmg) rows.push(['Damage', num(damageOf(s))]); rows.push(['Range', num(rangeOf(g, s))]); if (s.level >= 3) body.push(el('p', { textContent: T.special })); if (s.level === MAX_LEVEL && T.top) body.push(el('p', { textContent: T.top })); }
       if (up) { rows.push(['Next level', T ? `${T.dmg ? `${num(T.dmg * LEVEL_DMG[s.level])} damage, ` : ''}${maxHp(s.kind, s.level + 1)} health` : `${maxHp('wall', s.level + 1)} health`]); if (T && s.level === 2) body.push(el('p', { textContent: `Level 3: ${T.special}` })); if (T && s.level === 3) body.push(el('p', { textContent: `Level 4: ${T.top ? `${T.top} ` : ''}Reaches half a square further.` })); if (up.fragments) body.push(el('p', { className: 'small', textContent: `You have ${g.fragments[s.kind] ?? 0} fragments` })); button('Upgrade', `${up.coins} coins${up.fragments ? ` + ${up.fragments} fragments` : ''}`, { type: 'upgrade', ...at }); }
-      if (s.hp < s.max) button('Repair', `${repairCost(s)} coins`, { type: 'repair', ...at }); if (g.resting) { btns.push({ label: 'Move', price: 'free', move: true, ok: true, why: '' }); button('Sell', `get ${sellValue(s)}`, { type: 'sell', ...at }); }
+      if (s.hp < s.max) button('Repair', `${repairCost(s)} coins${g.resting ? '' : `, takes ${Math.ceil((s.mend || s.max - s.hp) / s.max * MEND_SECS)}s`}`, { type: 'repair', ...at }); if (g.resting) { btns.push({ label: 'Move', price: 'free', move: true, ok: true, why: '' }); button('Sell', `get ${sellValue(s)}`, { type: 'sell', ...at }); }
       if (T) for (const y of synergiesOf(g, s)) body.push(el('p', { className: `syn${y.on ? ' on' : ''}`, textContent: `${SYNERGIES[y.id].name}${y.on ? ' (active)' : ` (needs ${nameOf(SYNERGIES[y.id].gods.find((k) => k !== s.kind))} nearby)`}: ${SYNERGIES[y.id].text}` }));
     }
   }

@@ -37,3 +37,14 @@ export function play(plan, { seed = 1, coins = LEVEL1.coins, boxes = 0, frags = 
   }
   return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0, earned: g.earned, boxes: boxes };
 }
+
+// Holds the enemy at one closed column of walls, with archers right behind it, and repairs whatever is scratched all through the wave.
+export function turtle(seed, col = 14) {
+  const g = new Game({ level: LEVEL1, seed, fragments: {} }), list = [[6, 1], [5, 1], [7, 1], [4, 1], [8, 1], [6, 2], [5, 2], [7, 2]].map(([r, d]) => t('archer', r, col + d)); let repairs = 0;
+  const walls = () => { for (const w of wall(col, -1)) g.command(w); }, shop = () => { while (list.length && g.command(list[0]).ok) list.shift(); }; walls(); shop(); g.command({ type: 'startWave' });
+  while (!g.over && g.tick < 900 / DT) {
+    if (g.tick % 5 === 0) { if (g.resting) walls(); for (const s of g.structs.values()) if (s.rubble ? g.command({ type: 'rebuild', r: s.r, c: s.c }).ok : s.hp < s.max * 0.9 && g.command({ type: 'repair', r: s.r, c: s.c }).ok) repairs++; shop(); }
+    g.step(); g.events.length = 0;
+  }
+  return { col, phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), repairs };
+}

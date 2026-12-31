@@ -59,7 +59,7 @@ Both routes come from a real path search on this map.
 4. **You may close every route.** The game warns you first. Enemies then break through at the weakest wall on the way to Olympus.
 5. **A broken wall is a hole.** Enemies use it at once if it makes their route shorter.
 6. **Siege enemies and Titans ignore the maze.** They go straight for Olympus and smash what is in the way. A maze alone never wins.
-7. **Walls are placed, moved and sold only between waves.** You can repair at any time. This stops players opening and closing a gap to make enemies walk back and forth forever.
+7. **Walls are placed, moved and sold only between waves.** You can repair at any time. During a wave a full repair takes 8 seconds. This stops players opening and closing a gap to make enemies walk back and forth forever.
 8. **Towers can be placed during a wave**, with two limits. They may not change the enemy route at all, and they take 6 seconds to build, during which they do not shoot and have half health. Rebuilding a destroyed tower takes 6 seconds too.
 
 | Wall | Value |
@@ -246,7 +246,7 @@ Replaced by `docs/collection-design.md`: cards, boxes, odds, guarantees, fragmen
 
 ## 10. Your base carries over
 
-Every level uses the same battlefield, so **your Olympus stays built from one level to the next**. After a win, your walls, towers and upgrades are saved and repaired. In the next preparation phase you can move things around. If you lose, you go back to how the base was when the level began.
+Every level uses the same battlefield, so **your Olympus stays built from one level to the next**. After a win, your walls, towers and upgrades are saved and repaired, ruins included. A win from an empty field asks before it replaces an older base. In the next preparation phase you can move things around. If you lose, you go back to how the base was when the level began.
 
 **Moving is free**, between waves and between levels. An earlier version charged 25% of what was spent. Repairs after a win are free too.
 

@@ -20,7 +20,7 @@ test('a base that makes no sense is dropped, the rest is kept', () => {
 });
 test('a base with a tower that was never unlocked is dropped', () => { assert.equal(load(box(base([{ kind: 'hades', r: 5, c: 8, level: 1, spent: 170 }]))).base, null); });
 test('numbers that make no sense are repaired', () => { const s = fresh(); s.wins = -3; Object.assign(s.collection, { boxes: 'x', coins: -9, fragments: { zeus: -5, nope: 4, ares: 7 }, cards: { ares: 50, nope: 1, zeus: 'x' } }); const l = load(box(JSON.stringify(s))); assert.equal(l.wins, 0); assert.equal(l.collection.boxes, 0); assert.equal(l.collection.coins, 0); assert.deepEqual(l.collection.fragments, { ares: 7 }); assert.deepEqual(l.collection.cards, { archer: 1, ares: 3 }); });
-test('a win pays the fragments used, banks the coins left and gives a box', () => {
-  const s = owned(), g = make({ coins: 9999, fragments: { zeus: 12 } }); s.collection.fragments = { zeus: 12 }; g.command({ type: 'build', kind: 'zeus', r: 5, c: 8 }); for (let i = 0; i < 2; i++) g.command({ type: 'upgrade', r: 5, c: 8 }); g.coins = 61.5; g.olympus.hp = 399.2;
+test('a win pays the fragments used, banks the earned coins left and gives a box', () => {
+  const s = owned(), g = make({ coins: 9999, fragments: { zeus: 12 } }); s.collection.fragments = { zeus: 12 }; g.command({ type: 'build', kind: 'zeus', r: 5, c: 8 }); for (let i = 0; i < 2; i++) g.command({ type: 'upgrade', r: 5, c: 8 }); g.earned = 500; g.coins = 61.5; g.olympus.hp = 399.2;
   bankWin(s, g); assert.equal(s.collection.fragments.zeus, 2); assert.equal(s.collection.coins, 61); assert.equal(s.collection.boxes, 4); assert.equal(s.wins, 1); assert.equal(s.best, 400); assert.equal(s.base.structs.length, 1);
 });

@@ -29,8 +29,12 @@ export function load(storage) {
 }
 export function store(storage, save) { try { storage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: play on without saving */ } }
 
-// A won level: pay for the fragments used, bank the coins that are left, keep the base.
-export function bankWin(save, game) {
-  const c = save.collection; for (const [k, n] of Object.entries(game.used)) c.fragments[k] = Math.max(0, (c.fragments[k] || 0) - n);
-  c.coins += Math.floor(game.coins); c.boxes += game.level.rewardBoxes; save.base = game.exportBase(); save.wins++; save.best = Math.max(save.best, Math.ceil(game.olympus.hp));
+// A won level: bank the earned coins that are left and the free box. A better base is never replaced without asking,
+// so a win from an empty field keeps the old one until the player calls keepBase. Returns whether this base was saved.
+export function bankWin(save, game, sameBase = false) {
+  const c = save.collection, keep = sameBase || !save.base; if (keep) keepBase(save, game);
+  c.coins += game.boxCoins; c.boxes += game.level.rewardBoxes; save.wins++; save.best = Math.max(save.best, Math.ceil(game.olympus.hp)); return keep;
+}
+export function keepBase(save, game) { // its upgrades are kept, so their fragments are paid now
+  const f = save.collection.fragments; for (const [k, n] of Object.entries(game.used)) f[k] = Math.max(0, (f[k] || 0) - n); save.base = game.exportBase();
 }

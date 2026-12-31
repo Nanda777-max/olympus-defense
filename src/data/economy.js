@@ -8,6 +8,7 @@ export const PRICES = {
   sell: 0.5,
   rebuild: 0.6,
 };
+export const MEND_SECS = 8;         // a full repair while a wave is running. Between waves it is instant
 export const BUILD_SECS = 6;        // building a tower while a wave is running
 export const BUILDING_HP = 0.5;     // health while it is being built
 export const EARLY_COIN = 1;        // coins per second skipped

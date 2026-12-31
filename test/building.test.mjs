@@ -80,10 +80,10 @@ test('Olympus upgrades: 1000 to 1300 for 120, then 1700 for 220, then refused', 
   g.olympus.hp = 900; up(); assert.deepEqual([g.olympus.max, g.olympus.hp, g.coins], [1300, 1200, 280]);
   up(); assert.deepEqual([g.olympus.max, g.coins], [1700, 60]); assert.equal(up().ok, false);
 });
-test('an exported base loads back with the same squares, kinds and levels, at full health', () => {
+test('an exported base loads back with the same squares, kinds and levels, at full health, ruins included', () => {
   const g = rich(); build(g, 'zeus', 5, 8); g.command({ type: 'upgrade', r: 5, c: 8 }); build(g, 'wall', 3, 3); build(g, 'ares', 7, 7); at(g, 7, 7).rubble = true; at(g, 3, 3).hp = 5; g.command({ type: 'upgradeBase' });
   const h = make({ base: JSON.parse(JSON.stringify(g.exportBase())) });
-  assert.deepEqual([...h.structs.values()].map((s) => [s.kind, s.r, s.c, s.level, s.hp === s.max]), [['zeus', 5, 8, 2, true], ['wall', 3, 3, 1, true]]);
+  assert.deepEqual([...h.structs.values()].map((s) => [s.kind, s.r, s.c, s.level, s.hp === s.max]), [['zeus', 5, 8, 2, true], ['wall', 3, 3, 1, true], ['ares', 7, 7, 1, true]]);
   assert.equal(h.olympus.max, 1300); assert.equal(h.coins, 300); assert.equal(at(h, 5, 8).spent, 272);
 });
 test('nothing works once the level is over', () => { const g = make(); g.phase = 'won'; assert.equal(build(g, 'wall', 3, 3).ok, false); });

@@ -55,7 +55,8 @@ Fragments are spent when a level is won. After a loss they come back, because th
 
 - **Only coins earned in the level can buy boxes.** Kills, wave bonuses and early starts count. The starting coins do not. Without this, a player could start, buy boxes, leave, and repeat for ever.
 - **Boxes can be bought between waves**, and the new tower can be placed straight away. The countdown waits while the box screen is open.
-- **Coins left after a win go to a treasury** that only buys boxes. They do not come into the next level, which would make it too easy.
+- **Earned coins left after a win go to a treasury** that only buys boxes. They do not come into the next level, which would make it too easy.
+- **A replay with the saved base pays only its win box.** A finished base wins by itself in under a minute, so its coins would fill the collection in one evening.
 - A win also gives one free box. A new player has the Archer Post and three free boxes.
 - Boxes bought in a level are kept even if the level is lost. A bad run still moves you forward.
 
