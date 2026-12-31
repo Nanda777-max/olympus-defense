@@ -26,18 +26,26 @@
   <footer id="dock">
     <p id="hint"></p>
     <div id="bar" role="toolbar" aria-label="Build"></div>
-    <button id="start" class="go">Start wave</button>
+    <div class="acts"><button id="towers">Towers and boxes</button><button id="start" class="go">Start wave</button></div>
   </footer>
 </div>
 
 <section id="menu" class="screen"><div class="card">
   <h1>Olympus Defense</h1><p>Build mazes. Raise the gods. Hold the mountain.</p>
-  <button id="playNew" class="go">Play level 1</button><button id="playBase" hidden>Play with my saved base</button><button id="openBoxes">Reward boxes</button>
+  <button id="playNew" class="go">Play level 1</button><button id="playBase" hidden>Play with my saved base</button><button id="openBoxes">Towers and boxes</button>
   <p id="record" class="small"></p>
 </div></section>
 <section id="paused" class="screen dim" hidden><div class="card"><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="quit">Leave the level</button>
-  <ul class="keys"><li><kbd>1</kbd>-<kbd>6</kbd> choose a building</li><li><kbd>Space</kbd> start the wave</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li></ul></div></section>
-<section id="boxes" class="screen" hidden><div class="card"><h2>Reward boxes</h2><p id="boxLeft"></p><button id="boxOpen" class="go">Open a box</button><div id="boxGot" role="status" aria-live="polite"></div><div id="boxOdds"></div><button id="boxBack">Back</button></div></section>
+  <ul class="keys"><li><kbd>1</kbd> to <kbd>9</kbd> choose a building</li><li><kbd>C</kbd> towers and boxes</li><li><kbd>Space</kbd> start the wave</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li></ul></div></section>
+<section id="collection" class="screen sheet" hidden>
+  <header><h1>Towers and boxes</h1><span id="count"></span><button id="colBack">Menu</button></header>
+  <div class="boxes"><div class="buy"><div class="chest" aria-hidden="true"><i></i></div><div><h2>Reward box</h2><p>One card for a random tower. Rarity is drawn first, then a god in that tier.</p><div class="row"><button id="openFree"></button><button id="openBuy"></button></div><p id="boxWhy" class="why"></p><p id="boxNote" class="small"></p></div></div><div id="odds"></div></div>
+  <div id="gods"></div>
+</section>
+<section id="reveal" class="screen" hidden role="dialog" aria-modal="true" aria-label="Reward box">
+  <div id="chest"><div class="chest shake" aria-hidden="true"><i></i></div><button id="skip">Skip</button></div>
+  <div id="prize" hidden aria-live="polite"><p id="prizeRarity"></p><div class="halo"><img id="prizeImg" alt="" width="220" height="220"></div><h2 id="prizeName"></h2><p id="prizeTitle"></p><p id="prizeText"></p><div class="row"><button id="place" class="go"></button><button id="prizeOk">Continue</button></div></div>
+</section>
 <section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
 <noscript><p class="fail">Olympus Defense needs JavaScript.</p></noscript>
 <p id="fail" class="fail" hidden>This browser could not start the 3D view. Try another browser, or turn on hardware acceleration.</p>

@@ -36,7 +36,7 @@ export class View {
     const w = innerWidth, h = innerHeight, { top, bottom } = this.pads; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); if (!this.cols) return;
     // Wide screens get the classic diagonal view. Tall ones turn the field so that Olympus is at the top.
     const up = h > w * 1.15, yaw = up ? 0.22 : Math.PI / 4, tilt = up ? 0.86 : 0.615, sin = Math.sin(yaw), cos = Math.cos(yaw); this.dir.set(-cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)); this.right.set(sin, 0, cos); this.lean = Math.sin(tilt);
-    const long = this.cols + 1.6, wide = this.rows + 1.6, span = long * sin + wide * cos, tall = (long * cos + wide * sin) * this.lean + (up ? 3.4 : 1.6), room = Math.max(120, h - top - bottom); this.unit = Math.max(span / w, tall / room) / this.scale; // world units per pixel
+    const long = this.cols + 1.6, wide = this.rows + 1.6, span = long * sin + wide * cos, tall = (long * cos + wide * sin) * this.lean + (up ? 3.4 : 2.6), room = Math.max(120, h - top - bottom); this.unit = Math.max(span / w, tall / room) / this.scale; // world units per pixel
     const c = this.cam, hw = (w * this.unit) / 2, hh = (h * this.unit) / 2, shift = ((top - bottom) / 2) * this.unit; Object.assign(c, { left: -hw, right: hw, top: hh + shift, bottom: -hh + shift });
     c.position.copy(this.look).addScaledVector(this.dir, 60); c.lookAt(this.look); c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
@@ -98,7 +98,7 @@ export class View {
     for (let i = n; i < this.bars.length; i++) this.bars[i].g.visible = false;
   }
   icons(kinds, size = 144) { // small pictures of the buildings for buttons and cards
-    const out = {}, scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1.32, -0.68, 0.1, 50); scene.add(new THREE.HemisphereLight('#ffffff', '#b9a98f', 2.2)); const sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(-3, 8, 7); scene.add(sun);
+    const out = {}, scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1.36, 1.36, 1.56, -1.16, 0.1, 50); scene.add(new THREE.HemisphereLight('#ffffff', '#b9a98f', 2.2)); const sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(-3, 8, 7); scene.add(sun);
     cam.position.set(-8, 7.5, 8); cam.lookAt(0, 0.9, 0); this.r.setPixelRatio(1); this.r.setSize(size, size, false); this.r.setClearColor(0, 0);
     for (const k of kinds) { const g = structure(k); if (k === 'wall') g.scale.setScalar(1.15); scene.add(g); this.r.render(scene, cam); out[k] = this.r.domElement.toDataURL(); scene.remove(g); } this.resize(); return out;
   }

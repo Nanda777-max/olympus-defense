@@ -3,7 +3,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { EVENTS } from '../data/events.js';
 import { SYNERGIES } from '../data/synergies.js';
 const $ = (id) => document.getElementById(id), last = new Map();
-export const text = (id, s) => { if (last.get(id) !== s) { last.set(id, s); $(id).textContent = s; } };
+export const text = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 const width = (id, share) => { const w = `${Math.round(share * 1000) / 10}%`; if (last.get(id) !== w) { last.set(id, w); $(id).style.width = w; } };
 let bannerT, toastT;
 export function banner(title, small = '', secs = 3) { const b = $('banner'); b.textContent = title; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), secs * 1000); }
