@@ -20,7 +20,6 @@ Updated 31 December 2026. Level 1 is playable from start to finish.
 - Google sign-in and Drive backup.
 - Multiplayer. Its design has to be approved first.
 - Final models, animation and sound. Everything on screen is a placeholder shape.
-- Putting the game on GitHub Pages.
 
 ## Numbers changed after testing
 

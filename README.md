@@ -2,9 +2,11 @@
 
 An isometric 3D tower defence game for the browser. Build mazes and god towers to hold Mount Olympus, then beat the Titan who comes for it.
 
+**[Play it in your browser](https://nanda777-max.github.io/olympus-defense/)**
+
 This is the first playable demo: one full level with placeholder shapes. The final look comes later.
 
-## Run it
+## Run it on your computer
 
 You need [Node.js](https://nodejs.org). There is nothing to install and no build step.
 
