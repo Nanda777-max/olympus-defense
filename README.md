@@ -1,0 +1,60 @@
+# Olympus Defense
+
+An isometric 3D tower defence game for the browser. Build mazes and god towers to hold Mount Olympus, then beat the Titan who comes for it.
+
+This is the first playable demo: one full level with placeholder shapes. The final look comes later.
+
+## Run it
+
+You need [Node.js](https://nodejs.org). There is nothing to install and no build step.
+
+    npm start
+
+Then open http://localhost:5240.
+
+## Play
+
+1. Choose a building at the bottom, then click a square. On a phone, tap once to preview and again to build.
+2. The dotted line is where enemies will walk. Walls and towers bend it.
+3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.
+4. Click a building to upgrade, repair, sell or rebuild it. Click the temple to strengthen Olympus.
+5. Beat Atlas in wave 4. If Olympus reaches 0 health, the level is lost.
+
+| Key | Action |
+| --- | --- |
+| 1 to 6 | Choose a building |
+| Space | Start the wave |
+| P | Pause |
+| Esc | Cancel |
+| Drag, scroll, pinch | Move and zoom the view |
+
+### Good to know
+
+- You can close every route. Enemies then break through a wall.
+- Siege rams and Atlas ignore the maze and walk straight at Olympus.
+- Walls can only be built between waves. A tower built during a wave takes 6 seconds, and may not stand on the enemy route.
+- Poseidon and Zeus work well together. So do Athena and Ares.
+- Winning saves your base. You can play again with it, or from an empty field.
+- Progress is saved in this browser only.
+
+## Change the numbers
+
+Everything that affects balance is in `src/data/`: towers, enemies, prices, the level, events, synergies and box odds.
+
+    npm test                              # rules, balance, saving, touch handling
+    npm run balance                       # how the scripted players do
+    node test/search.mjs 2 300            # best layouts with 2 full barriers, out of 300 random ones
+
+## Code
+
+| Path | Job |
+| --- | --- |
+| `src/data/` | All numbers and names |
+| `src/sim/` | The rules. No drawing, so they also run in Node |
+| `src/view/` | The 3D battlefield, shapes and effects |
+| `src/ui/` | Counters, build bar, panels, mouse and touch |
+| `src/save.js` | Browser storage |
+| `src/main.js` | Screens and the play loop |
+| `docs/` | Design, build plan and status |
+
+Three.js is MIT licensed. Its licence text is in `vendor/`.

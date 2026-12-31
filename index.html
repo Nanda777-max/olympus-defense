@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Olympus Defense</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Build mazes and god towers to hold Mount Olympus against the Titans. Free, in the browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M18 2 6 18h8l-2 12 14-18h-9z' fill='%23f2b632' stroke='%233b2f3f' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="field" aria-label="The battlefield"></canvas>
+
+<div id="play" hidden>
+  <header id="hud">
+    <div class="chip coins" title="Coins"><i></i><b id="coins">0</b></div>
+    <div class="chip wide"><b id="waveText"></b><span id="waveInfo"></span></div>
+    <div class="chip wide base" title="Olympus health"><span>Olympus <b id="baseText"></b></span><div class="meter"><i id="baseFill"></i></div></div>
+    <div class="tools"><button id="speed" aria-label="Game speed">1x</button><button id="pause" aria-label="Pause">II</button></div>
+  </header>
+  <div id="boss" hidden><b id="bossName"></b><div class="meter big"><i id="bossFill"></i><u style="left:60%"></u><u style="left:25%"></u></div><span id="bossText"></span></div>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <aside id="panel" hidden></aside>
+  <footer id="dock">
+    <p id="hint"></p>
+    <div id="bar" role="toolbar" aria-label="Build"></div>
+    <button id="start" class="go">Start wave</button>
+  </footer>
+</div>
+
+<section id="menu" class="screen"><div class="card">
+  <h1>Olympus Defense</h1><p>Build mazes. Raise the gods. Hold the mountain.</p>
+  <button id="playNew" class="go">Play level 1</button><button id="playBase" hidden>Play with my saved base</button><button id="openBoxes">Reward boxes</button>
+  <p id="record" class="small"></p>
+</div></section>
+<section id="paused" class="screen dim" hidden><div class="card"><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="quit">Leave the level</button>
+  <ul class="keys"><li><kbd>1</kbd>-<kbd>6</kbd> choose a building</li><li><kbd>Space</kbd> start the wave</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li></ul></div></section>
+<section id="boxes" class="screen" hidden><div class="card"><h2>Reward boxes</h2><p id="boxLeft"></p><button id="boxOpen" class="go">Open a box</button><div id="boxGot" role="status" aria-live="polite"></div><div id="boxOdds"></div><button id="boxBack">Back</button></div></section>
+<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
+<noscript><p class="fail">Olympus Defense needs JavaScript.</p></noscript>
+<p id="fail" class="fail" hidden>This browser could not start the 3D view. Try another browser, or turn on hardware acceleration.</p>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

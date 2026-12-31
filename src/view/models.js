@@ -1,0 +1,51 @@
+// Placeholder shapes. Each tower and enemy can be told apart by outline as well as colour.
+import * as THREE from 'three';
+const mats = new Map(), geos = new Map();
+export const mat = (color, glow = 0) => { const k = `${color}${glow}`; if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: glow })); return mats.get(k); };
+const geo = (k, make) => { if (!geos.has(k)) geos.set(k, make()); return geos.get(k); };
+const add = (g, geometry, material, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+const cyl = (a, b, h, n = 12) => geo(`c${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n));
+const ball = (r) => geo(`s${r}`, () => new THREE.IcosahedronGeometry(r, 2));
+const cone = (r, h, n = 10) => geo(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
+const ring = (r, t) => geo(`t${r},${t}`, () => new THREE.TorusGeometry(r, t, 6, 24));
+const C = { marble: '#efe9dc', stone: '#c9bda6', wood: '#8a5a36', gold: '#f2b632', blue: '#2f86d6', red: '#c8372d', dark: '#3b2f3f', skin: '#d9a379', bronze: '#b3783a', green: '#5f7a4a' };
+
+const TOWER = {
+  archer(g) { for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) add(g, cyl(0.05, 0.06, 1), mat(C.wood), x, 0.65, z); add(g, box(0.8, 0.12, 0.8), mat(C.wood), 0, 1.15, 0); add(g, cone(0.55, 0.4, 4), mat('#5d8a4a'), 0, 1.75, 0, 0, Math.PI / 4); add(g, cyl(0.12, 0.15, 0.4), mat(C.skin), 0, 1.4, 0); },
+  athena(g) { add(g, cyl(0.3, 0.36, 0.9), mat(C.marble), 0, 0.6, 0); add(g, cyl(0.46, 0.46, 0.12, 24), mat('#dfe6ee'), -0.12, 1.45, 0.12, Math.PI / 2, 0, Math.PI / 4); add(g, ball(0.14), mat(C.gold, 0.3), -0.2, 1.45, 0.2); add(g, cyl(0.03, 0.03, 1.5), mat(C.gold), 0.32, 1.3, -0.1); add(g, cone(0.08, 0.25), mat(C.gold), 0.32, 2.15, -0.1); },
+  ares(g) { add(g, box(0.72, 0.8, 0.72), mat('#6d3a34'), 0, 0.55, 0); add(g, cyl(0.2, 0.28, 0.6), mat(C.red), 0, 1.2, 0); add(g, ball(0.2), mat(C.dark), 0, 1.62, 0); add(g, box(0.06, 0.22, 0.42), mat(C.red, 0.3), 0, 1.88, 0); add(g, cyl(0.04, 0.04, 1.7), mat(C.dark), 0.36, 1.3, 0.1); add(g, cone(0.12, 0.35, 4), mat('#d8dde2'), 0.36, 2.3, 0.1); },
+  poseidon(g) { add(g, cyl(0.42, 0.46, 0.4, 20), mat(C.stone), 0, 0.35, 0); add(g, cyl(0.36, 0.36, 0.1, 20), mat('#3fb4e8', 0.35), 0, 0.57, 0); add(g, cyl(0.05, 0.05, 1.4), mat(C.blue), 0, 1.25, 0); add(g, box(0.1, 0.08, 0.7), mat(C.blue), 0, 1.95, 0, 0, Math.PI / 4); for (const d of [-0.22, 0, 0.22]) add(g, cone(0.07, 0.4), mat(C.blue, 0.2), d, 2.18, d); },
+  zeus(g) { for (const [x, z] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]]) add(g, cyl(0.08, 0.09, 1.1), mat(C.marble), x, 0.7, z); add(g, box(0.85, 0.14, 0.85), mat(C.marble), 0, 1.3, 0); const b = new THREE.Group(); add(b, box(0.16, 0.6, 0.16), mat(C.gold, 0.7), 0.1, 0.42, 0, 0, 0, -0.45); add(b, box(0.42, 0.13, 0.16), mat(C.gold, 0.7), 0, 0.12, 0); add(b, box(0.16, 0.6, 0.16), mat(C.gold, 0.7), -0.1, -0.18, 0, 0, 0, -0.45); b.position.y = 1.95; b.rotation.y = -Math.PI / 4; g.add(b); },
+};
+export function structure(kind, level = 1) {
+  const g = new THREE.Group();
+  if (kind === 'wall') { const h = [0.7, 0.9, 1.1][level - 1]; add(g, box(0.98, h, 0.98), mat(['#d9cdb4', '#c2b7a8', '#9d95a3'][level - 1]), 0, h / 2, 0); for (const [x, z] of [[-0.33, -0.33], [0.33, -0.33], [-0.33, 0.33], [0.33, 0.33]]) add(g, box(0.28, 0.2, 0.28), mat(['#e8dcc4', '#d6cbbb', '#b3abb8'][level - 1]), x, h + 0.1, z); return g; }
+  add(g, box(0.94, 0.16, 0.94), mat(C.stone), 0, 0.08, 0); TOWER[kind](g);
+  for (let i = 1; i < level; i++) add(g, ring(0.52, 0.045), mat(C.gold, 0.4), 0, 0.14 + i * 0.14, 0, Math.PI / 2);
+  return g;
+}
+export function rubble() { const g = new THREE.Group(); for (const [x, z, s, a] of [[-0.2, -0.1, 0.34, 0.4], [0.22, 0.12, 0.28, 1.1], [0.02, 0.28, 0.2, 2], [0.18, -0.26, 0.22, 0.2]]) add(g, box(s, s * 0.7, s), mat('#8b8078'), x, s * 0.3, z, 0.3, a, 0.2); return g; }
+
+const soldier = (g, body, s = 1) => { add(g, cyl(0.13 * s, 0.17 * s, 0.38 * s, 8), mat(body), 0, 0.3 * s, 0); add(g, ball(0.12 * s), mat(C.skin), 0, 0.6 * s, 0); };
+const ENEMY = {
+  infantry(g) { soldier(g, '#8c4a8f'); add(g, cyl(0.17, 0.17, 0.05), mat(C.bronze), 0.15, 0.34, 0.08, 0, 0, Math.PI / 2); add(g, cone(0.1, 0.14), mat(C.bronze), 0, 0.72, 0); },
+  fast(g) { add(g, cone(0.15, 0.5, 6), mat('#e9803a'), 0, 0.32, 0, 0, 0, -0.5); add(g, ball(0.1), mat(C.skin), 0.18, 0.55, 0); add(g, box(0.3, 0.03, 0.4), mat('#ffd9a8'), -0.16, 0.42, 0, 0, 0, 0.5); },
+  heavy(g) { soldier(g, '#5b5f7d', 1.7); add(g, box(0.5, 0.2, 0.5), mat('#3f4260'), 0, 0.72, 0); add(g, box(0.1, 0.62, 0.5), mat(C.bronze), 0.36, 0.45, 0); add(g, cone(0.07, 0.2), mat(C.marble), 0, 1.24, 0.14); add(g, cone(0.07, 0.2), mat(C.marble), 0, 1.24, -0.14); },
+  siege(g) { add(g, box(0.75, 0.2, 0.5), mat(C.wood), 0, 0.3, 0); for (const x of [-0.25, 0.25]) for (const z of [-0.28, 0.28]) add(g, cyl(0.15, 0.15, 0.07), mat(C.dark), x, 0.16, z, Math.PI / 2); add(g, cyl(0.11, 0.11, 1.1), mat('#6b4526'), 0.12, 0.6, 0, 0, 0, Math.PI / 2); add(g, ball(0.18), mat('#9aa0a8'), 0.7, 0.6, 0); add(g, box(0.5, 0.06, 0.6), mat('#7a3f3a'), -0.05, 0.9, 0); },
+  atlas(g) {
+    for (const z of [-0.24, 0.24]) add(g, cyl(0.17, 0.2, 0.7), mat('#7d6a9c'), 0, 0.35, z);
+    add(g, cyl(0.5, 0.34, 0.9, 8), mat('#8f7bb3'), 0, 1.1, 0); add(g, ball(0.26), mat('#a58fc7'), 0.12, 1.68, 0); for (const z of [-0.5, 0.5]) add(g, cyl(0.12, 0.14, 0.8), mat('#8f7bb3'), 0, 1.75, z * 1.1, z > 0 ? 0.25 : -0.25);
+    const sky = add(g, ball(0.75), mat('#4f7fd1', 0.35), 0, 2.75, 0); sky.name = 'sky'; const band = add(sky, ring(0.78, 0.04), mat(C.gold, 0.5), 0, 0, 0, 1.1, 0.4); band.castShadow = false;
+  },
+};
+export function enemy(type) { const g = new THREE.Group(), body = new THREE.Group(); ENEMY[type](body); g.add(body); g.body = body; return g; }
+
+export function temple() {
+  const g = new THREE.Group(); [[3, 0.3], [2.7, 0.3], [2.4, 0.3]].forEach(([w, h], i) => add(g, box(w, h, w), mat(C.marble), 0, 0.15 + i * 0.3, 0));
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i % 3 === 0 || j % 3 === 0) add(g, cyl(0.12, 0.14, 1.3), mat('#fffaf0'), -0.95 + i * 0.633, 1.55, -0.95 + j * 0.633);
+  add(g, box(1.3, 1.25, 1.3), mat('#d9c9a8'), 0, 1.5, 0); add(g, box(2.4, 0.2, 2.4), mat(C.marble), 0, 2.3, 0); add(g, geo('roof', () => { const r = new THREE.CylinderGeometry(1.42, 1.42, 2.5, 3); r.rotateZ(Math.PI / 2); r.rotateX(Math.PI / 2 * 3); return r; }), mat('#c96f4a'), 0, 2.75, 0).scale.set(1, 0.45, 0.98);
+  const fire = add(g, ball(0.22), mat(C.gold, 0.9), 0, 3.75, 0); fire.name = 'fire'; return g;
+}
+export function gate() { const g = new THREE.Group(); for (const z of [-0.75, 0.75]) { add(g, box(0.5, 2, 0.5), mat(C.dark), 0, 1, z); add(g, ball(0.16), mat('#ff5a36', 0.9), 0, 2.2, z); } add(g, box(0.5, 0.35, 2), mat('#54425a'), 0, 1.75, 0); return g; }
+export const rock = (seed) => { const g = new THREE.Group(), a = seed * 2.4; add(g, geo('rock', () => new THREE.DodecahedronGeometry(0.5)), mat('#8e8794'), 0, 0.3, 0, a, a * 1.7, 0).scale.set(1, 0.9 + (seed % 3) * 0.2, 1); add(g, geo('rock', null), mat('#a59dab'), 0.2, 0.2, 0.2, a, 0, a).scale.setScalar(0.5); return g; };

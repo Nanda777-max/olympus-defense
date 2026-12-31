@@ -1,8 +1,8 @@
 # Olympus Defense: gameplay draft
 
-Status: approved on 31 December 2026, with Three.js and the base carrying over between levels. Nothing is built yet.
+Status: approved on 31 December 2026, with Three.js and the base carrying over between levels. Level 1 is built.
 
-All numbers are starting guesses. They will live in data files and change once the level can be played.
+All numbers are starting guesses. The live values are in `src/data/`, and changes from this draft are listed in `docs/status.md`.
 
 ## 1. The game in short
 
@@ -63,12 +63,12 @@ Both routes come from a real path search on this map.
 
 | Wall | Value |
 |---|---|
-| Cost | 5 coins |
+| Cost | 3 coins (was 5: full mazes could never win at that price) |
 | Health | 120, then 240 and 400 when upgraded (10 and 20 coins) |
 | Repair | Half the build cost, scaled to the damage |
 | Sell | Half of what was spent |
 
-The choice this creates: a full maze costs 145 of your first 300 coins, which is the price of a strong tower.
+The choice this creates: a full maze costs 87 of your first 300 coins, which is most of a tower.
 
 ## 4. One level
 
@@ -252,7 +252,7 @@ Typhon is not a Titan. In the myths he attacks Zeus after the Titans have fallen
 
 ### Atlas in the demo
 
-3,000 health, 0.6 squares per second, 60 damage to structures.
+2,600 health (was 3,000), 0.6 squares per second, 60 damage to structures.
 
 1. **Full health to 60%:** walks straight at Olympus. Every 8 seconds he slams the ground, damaging structures within 2 squares and stunning towers there for 3 seconds. A red circle shows where, 1.5 seconds before.
 2. **60% to 25%:** calls 6 infantry, twice.
