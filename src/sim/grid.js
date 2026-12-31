@@ -2,6 +2,16 @@
 const STEPS = [[0, 1], [1, 0], [-1, 0], [0, -1]]; // right, down, up, left: also the order ties resolve in
 export const key = (r, c) => `${r},${c}`;
 
+class Heap { // smallest cost first
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(d, i) { const a = this.a; let n = a.length; a.push([d, i]); while (n) { const p = (n - 1) >> 1; if (a[p][0] <= a[n][0]) break; [a[p], a[n]] = [a[n], a[p]]; n = p; } }
+  pop() {
+    const a = this.a, top = a[0], end = a.pop(); if (!a.length) return top[1];
+    a[0] = end; for (let n = 0; ;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === n) return top[1]; [a[m], a[n]] = [a[n], a[m]]; n = m; }
+  }
+}
+
 export class Grid {
   constructor(map) {
     this.map = map; this.rows = map.length; this.cols = map[0].length; this.olympus = [];
@@ -22,15 +32,14 @@ export class Grid {
     const { rows, cols } = this, size = rows * cols, dist = new Array(size).fill(Infinity), next = new Array(size).fill(null), done = new Array(size).fill(false);
     const solid = (r, c) => { const s = structs.get(key(r, c)); return s && !s.rubble ? s : null; };
     const enter = (r, c) => { const s = mode === 'direct' ? null : solid(r, c); return s ? (mode === 'open' ? Infinity : 1 + s.hp / 20) : 1; };
-    for (const [r, c] of this.olympus) dist[r * cols + c] = 0;
-    for (;;) {
-      let best = -1; for (let i = 0; i < size; i++) if (!done[i] && dist[i] < Infinity && (best < 0 || dist[i] < dist[best])) best = i;
-      if (best < 0) break;
+    const heap = new Heap(); for (const [r, c] of this.olympus) { dist[r * cols + c] = 0; heap.push(0, r * cols + c); }
+    while (heap.size) {
+      const best = heap.pop(); if (done[best]) continue;
       done[best] = true; const r = Math.floor(best / cols), c = best % cols, through = dist[best] + enter(r, c);
       if (through === Infinity) continue;
       for (const [dr, dc] of STEPS) {
         const y = r + dr, x = c + dc, tile = this.at(y, x); if (tile === undefined || tile === '#' || tile === 'O') continue;
-        const i = y * cols + x; if (through < dist[i]) dist[i] = through;
+        const i = y * cols + x; if (through < dist[i]) { dist[i] = through; heap.push(through, i); }
       }
     }
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {

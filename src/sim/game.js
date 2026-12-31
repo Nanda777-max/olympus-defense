@@ -4,6 +4,9 @@ import { TOWERS } from '../data/towers.js';
 import { WALL, OLYMPUS, BUILD_SECS, BUILDING_HP, EARLY_COIN } from '../data/economy.js';
 import { Grid, key } from './grid.js';
 import { rng } from './rng.js';
+import { queueFor } from './waves.js';
+import { spawn, stepEnemies } from './enemies.js';
+import { stepTowers } from './combat.js';
 import { buildCost, maxHp, upgradeCost, repairCost, sellValue, rebuildCost } from './economy.js';
 
 export const DT = 1 / 30;
@@ -101,7 +104,33 @@ export class Game {
     return res;
   }
   raise(s) { if (!this.resting && s.kind !== 'wall') { s.building = BUILD_SECS; s.hp = Math.round(s.max * BUILDING_HP); } }
-  beginWave() { this.phase = 'wave'; this.waveT = 0; this.breakT = 0; }
+  beginWave() {
+    this.phase = 'wave'; this.waveT = 0; this.breakT = 0; this.queue = queueFor(this.level, this.wave, this.rand);
+    this.emit('waveStart', { wave: this.wave, last: this.wave === this.level.waves.length - 1, weather: this.weather });
+  }
+
+  // ---------------------------------------------------------------- time
+  step() { // one fixed step of DT seconds
+    if (this.over) return;
+    this.tick++;
+    if (this.phase === 'break') { this.breakT -= DT; if (this.breakT <= 0) this.beginWave(); }
+    if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) spawn(this, this.queue.shift().type); }
+    stepEnemies(this); if (this.over) return;
+    stepTowers(this);
+    this.enemies = this.enemies.filter((e) => !e.dead);
+    if (this.phase === 'wave' && !this.queue.length && !this.enemies.length) this.endWave();
+  }
+  endWave() {
+    const bonus = this.level.bonus[this.wave] ?? 0; this.coins += bonus; this.emit('waveClear', { wave: this.wave, bonus });
+    if (this.wave === this.level.waves.length - 1) { this.phase = 'won'; this.emit('won'); return; }
+    this.wave++; this.phase = 'break'; this.breakT = this.level.breakSecs;
+  }
+  get left() { return this.queue.length + this.enemies.length; }
+  get boss() { return this.enemies.find((e) => e.type === this.level.boss) ?? null; }
+  snapshot() { // plain data: everything another player's screen would need
+    const { tick, phase, coins, wave, breakT, waveT, olympus, fragments, kills, queue } = this;
+    return { tick, phase, coins, wave, breakT, waveT, olympus: { ...olympus }, fragments: { ...fragments }, kills, queue: queue.slice(), structs: [...this.structs.values()].map((s) => ({ ...s })), enemies: this.enemies.map((e) => ({ ...e })) };
+  }
 
   exportBase() {
     return { olympus: this.olympus.level, structs: [...this.structs.values()].filter((s) => !s.rubble).map(({ kind, r, c, level, spent }) => ({ kind, r, c, level, spent })) };
