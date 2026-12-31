@@ -130,10 +130,12 @@ A win leaves about 40 to 50 coins, so a treasury box takes about two wins. The p
 | Zeus, Poseidon, Hades | 45 | 61 | 130 |
 | All twelve | 125 | 136 | 198 |
 
-Collecting is slow, because only new levels and Titans give free boxes. There are two levels now. Judge the pace again after level 2 has been played by hand.
+Collecting is slow, because only new levels and Titans give free boxes. There are three levels now. Judge the pace again after they have been played by hand.
 
 ## Fairness
 
 Level 1 must be winnable with Common towers only, so luck never blocks anyone. An automatic test checks this. On level 1, three good layouts with only the Archer Post won 120 games of 120. Careless layouts mostly lose, so a beginner will need a few tries. Every new level needs the same check.
 
 On level 2, a scripted player with only Common gods won 5 runs of 5. In a check of 137 bases with 16 random plans each, 59% of the bases with only Common gods had a winning plan.
+
+On level 3, two scripted players with only common towers, and no fragments to spend, won 5 runs of 5 each. In random tests, bases with only Common gods won 40% of the runs that planned for Hyperion's Dawn, and 4% of those that did not.

@@ -72,7 +72,7 @@ function tap(x, y, touch) {
   }
   if (tool) choose(null); pick(game.grid.isOlympus(at.r, at.c) ? 'olympus' : s ? at : null);
 }
-function walks() { const { routes, closed } = game.route(), far = (w) => `${w.route.length - 1} squares${w.sealed ? ', through a wall' : ''}`; return closed === routes.length ? 'Every route is closed.' : routes.length === 1 ? `Enemies now walk ${far(routes[0])}.` : `From the west: ${far(routes[0])}. From the south: ${far(routes[1])}.`; }
+function walks() { const { routes, closed } = game.route(), far = (w) => `${w.route.length - 1} squares${w.sealed ? ', through a wall' : ''}`; return closed === routes.length ? 'Every route is closed.' : routes.length === 1 ? `Enemies now walk ${far(routes[0])}.` : routes.map((w, i) => `From the ${game.grid.side(game.gates[i])}: ${far(w)}.`).join(' '); }
 function act(cmd) { const res = game.command(cmd); if (!res.ok) toast(res.reason); if (cmd.type === 'sell') pick(null); else pick(sel); }
 function startWave() { if (mode === 'play' && game.command({ type: 'startWave' }).ok) { if (tool === 'wall') choose(null); hint(''); } }
 function pause(on) { if (on && mode === 'play' && !game.over) show('paused'); else if (!on && mode === 'paused') { last = performance.now(); lag = 0; show('play'); } }

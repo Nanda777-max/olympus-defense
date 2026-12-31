@@ -33,13 +33,25 @@ export const NEXT = {
   openMix: [up(5, 14), up(5, 15), t('poseidon', 9, 16), t('zeus', 8, 11), up(5, 15), up(7, 14), t('poseidon', 9, 15), up(5, 13), t('zeus', 7, 12), up(7, 15), t('ares', 4, 13), t('archer', 7, 10), up(7, 10)],
 };
 
-// boxes: how many reward boxes this player also buys, as soon as they can
-export function play(plan, { seed = 1, level = LEVEL1, base = null, coins = level.coins, boxes = 0, frags = FRAGS, trace } = {}) {
+// What they do in level 3 with the base they won level 2 with: first some towers move to the spot where Hyperion stands at Dawn. Found by trying random plans.
+const go = (r, c, tr, tc) => ({ type: 'move', r, c, tr, tc });
+export const THIRD = {
+  archersOpen: [go(9, 11, 3, 7), go(5, 14, 2, 9), go(7, 14, 2, 11), go(5, 12, 1, 8), go(4, 16, 4, 7), go(8, 15, 2, 7), up(4, 14), up(3, 7), t('archer', 5, 14), t('archer', 5, 13), up(9, 15), up(5, 15), up(7, 7), t('archer', 4, 16), t('archer', 1, 10), t('archer', 8, 15), t('archer', 5, 11), t('archer', 2, 8), t('archer', 4, 12), t('archer', 6, 15), up(9, 16), t('archer', 8, 16), t('archer', 6, 13), up(4, 16), up(4, 7), t('archer', 4, 11), up(2, 8), t('archer', 1, 11), up(5, 10), up(2, 7), t('archer', 7, 11), up(1, 11), up(4, 12), t('archer', 1, 9), up(7, 11), t('archer', 1, 7), up(7, 16)],
+  commons: [go(4, 12, 2, 9), go(7, 16, 4, 7), go(7, 10, 2, 7), go(7, 15, 1, 9), go(10, 13, 3, 11), go(10, 15, 2, 11), t('hestia', 7, 16), t('hestia', 9, 15), t('archer', 3, 12), t('tyche', 7, 11), up(3, 13), t('tyche', 5, 16), up(3, 11), up(2, 11), up(8, 12), up(3, 12), t('archer', 7, 13), up(8, 11), up(5, 12), up(3, 15), up(9, 15), t('tyche', 3, 7), t('tyche', 3, 6), t('tyche', 4, 11), up(7, 16), t('tyche', 8, 16), up(3, 7), up(8, 16), t('tyche', 1, 8)],
+  maze2: [go(7, 16, 1, 9), go(7, 8, 1, 8), go(7, 15, 2, 8), go(9, 15, 2, 7), go(9, 12, 2, 9), t('archer', 4, 16), t('archer', 8, 16), t('archer', 5, 16), up(4, 12), t('poseidon', 5, 8), up(5, 16), base, t('zeus', 8, 13), up(8, 13), up(8, 16), t('ares', 3, 15), up(2, 7), t('poseidon', 8, 12), up(5, 13), t('ares', 9, 15)],
+  openMix: [t('ares', 6, 16), t('archer', 4, 12), t('zeus', 3, 15), up(9, 16), t('archer', 7, 11), t('poseidon', 7, 16), base, t('archer', 6, 12), up(6, 16), t('poseidon', 9, 7), t('archer', 11, 7), up(3, 15), t('archer', 10, 8), t('athena', 5, 12), up(7, 13)],
+};
+// spends as much, but far from every route and with no eye on Dawn
+export const CARELESS3 = [[11, 2], [12, 4], [11, 5], [12, 7], [11, 8], [10, 1], [12, 1], [11, 0], [1, 1], [2, 2], [1, 3], [12, 6], [11, 6], [1, 0], [2, 0], [12, 2]].map(([r, c]) => t('archer', r, c));
+
+// boxes: how many reward boxes this player also buys, as soon as they can. tend: also repairs and rebuilds during the waves, as an awake player does
+export function play(plan, { seed = 1, level = LEVEL1, base = null, coins = level.coins, boxes = 0, frags = FRAGS, tend = false, trace } = {}) {
   const g = new Game({ level: { ...level, coins }, base, seed, fragments: { ...frags } }), list = plan.slice(); let started = false, wasBreak = false;
-  const shop = () => { while (boxes > 0 && g.command({ type: 'buyBox' }).ok) boxes--; while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built|fragments/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
+  const shop = () => { while (boxes > 0 && g.command({ type: 'buyBox' }).ok) boxes--; while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built|fragments|destroyed/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
   const mend = () => { for (const s of [...g.structs.values()]) { if (s.rubble) g.command({ type: 'rebuild', r: s.r, c: s.c }); else if (s.hp < s.max / 2) g.command({ type: 'repair', r: s.r, c: s.c }); } };
+  const nurse = () => { for (const s of [...g.structs.values()]) if (s.kind !== 'wall') { if (s.rubble) g.command({ type: 'rebuild', r: s.r, c: s.c }); else if (s.hp < s.max * 0.5) g.command({ type: 'repair', r: s.r, c: s.c }); } };
   while (!g.over && g.tick < 900 / DT) {
-    if (g.tick % 15 === 0) { if (g.phase === 'break' && !wasBreak) { mend(); trace?.(g); } wasBreak = g.phase === 'break'; shop(); }
+    if (g.tick % 15 === 0) { if (g.phase === 'break' && !wasBreak) { mend(); trace?.(g); } wasBreak = g.phase === 'break'; if (tend && g.phase === 'wave') nurse(); shop(); }
     if (!started) { started = true; g.command({ type: 'startWave' }); }
     g.step(); g.events.length = 0;
   }

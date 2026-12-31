@@ -14,9 +14,9 @@ class Heap { // smallest cost first
 
 export class Grid {
   constructor(map) {
-    this.map = map; this.rows = map.length; this.cols = map[0].length; this.olympus = []; this.gates = []; // west first, then south
+    this.map = map; this.rows = map.length; this.cols = map[0].length; this.olympus = []; this.gates = []; // west first, then south or north
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
-      if (map[r][c] === 'G') this.gates.unshift([r, c]); if (map[r][c] === 'H') this.gates.push([r, c]);
+      if (map[r][c] === 'G') this.gates.unshift([r, c]); if (map[r][c] === 'H' || map[r][c] === 'N') this.gates.push([r, c]);
       if (map[r][c] === 'O') this.olympus.push([r, c]);
     }
     this.gate = this.gates[0]; const n = this.olympus.length;
@@ -24,6 +24,7 @@ export class Grid {
   }
   at(r, c) { return this.map[r]?.[c]; }
   free(r, c) { return this.at(r, c) === '.'; }
+  side([r, c]) { return c === 0 ? 'west' : r === 0 ? 'north' : 'south'; } // where a gate is
   isOlympus(r, c) { return this.at(r, c) === 'O'; }
 
   // Distances to Olympus and the next square, from every square that can reach it.

@@ -71,6 +71,19 @@ const ENEMY = {
     for (const [x, y, z, h] of [[0, 1.66, 0, 0.36], [-0.12, 1.58, 0.12, 0.28], [-0.12, 1.58, -0.12, 0.28], [-0.2, 1.46, 0, 0.3]]) add(g, cone(0.1, h, 6), mat('#ff8a2a', 0.8), x, y, z, 0, 0, 0.3);
     for (const d of [-1, 1]) { add(g, cyl(0.1, 0.12, 0.62), mat('#7a2a2c'), 0.06, 0.82, d * 0.48, -d * 0.2); add(g, cone(0.09, 0.32, 6), mat('#3b2f3f'), 0, 1.34, d * 0.38, d * 0.5); add(g, cone(0.05, 0.24, 5), mat(C.marble), 0.14, 1.56, d * 0.17, d * 0.6); }
   },
+  ker(g) { // A flyer like the harpy: dark, clawed and ragged.
+    add(g, cone(0.17, 0.55, 6), mat('#3a1520'), 0, 0.32, 0, 0, 0, Math.PI - 0.35); add(g, ball(0.11), mat('#cfc4bd'), 0.12, 0.62, 0); add(g, cone(0.12, 0.22, 6), mat('#1f1420'), 0.05, 0.73, 0, 0, 0, 0.7); for (const d of [-1, 1]) { add(g, ball(0.03), mat('#ff3b2a', 0.9), 0.21, 0.65, d * 0.05); add(g, cone(0.16, 0.62, 3), mat('#6b1a26'), -0.08, 0.52, d * 0.36, d * 1.25); add(g, cone(0.035, 0.2, 5), mat('#e8dfd2'), 0.2, 0.36, d * 0.15, 0, 0, -Math.PI / 2 - 0.4); }
+  },
+  empousa(g) { // One leg of bronze, and a face like fire.
+    add(g, cyl(0.045, 0.06, 0.34, 8), mat(C.bronze), 0, 0.17, 0.08); add(g, cyl(0.045, 0.05, 0.34, 8), mat('#6d5a4a'), 0, 0.17, -0.08); add(g, cone(0.22, 0.5, 8), mat('#6a4c93'), 0, 0.52, 0); add(g, ball(0.12), mat('#ff9a3a', 0.8), 0.03, 0.86, 0); for (const [z, h] of [[-0.08, 0.2], [0, 0.3], [0.08, 0.2]]) add(g, cone(0.05, h, 5), mat('#ffc23a', 0.8), -0.03, 1.02, z, 0, 0, 0.25);
+  },
+  hyperion(g) {
+    for (const z of [-0.2, 0.2]) add(g, cyl(0.14, 0.17, 0.75), mat('#c98f3a'), 0, 0.375, z); add(g, cone(0.52, 1.1, 10), mat('#f4e6c8'), 0, 1.0, 0); add(g, cyl(0.4, 0.3, 0.6, 8), mat('#e8c47a'), 0, 1.4, 0); add(g, ball(0.25), mat(C.skin), 0.04, 1.92, 0); add(g, cone(0.17, 0.3, 8), mat('#fff1c9'), 0.16, 1.74, 0, 0, 0, -2.6);
+    for (const d of [-1, 1]) { add(g, ball(0.18), mat(C.gold, 0.2), 0, 1.62, d * 0.42); add(g, cyl(0.1, 0.11, 0.62), mat('#e8c47a'), 0.16, 1.5, d * 0.56, 0, 0, 1.1); }
+    const sun = new THREE.Group(), moon = new THREE.Group(); sun.name = 'sun'; moon.name = 'moon'; for (const p of [sun, moon]) { p.position.set(-0.3, 2.2, 0); g.add(p); } // what stands behind his head changes with the sky
+    add(sun, cyl(0.5, 0.5, 0.06, 24), mat('#ffb52e', 0.9), 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; add(sun, cone(0.08, 0.34, 4), mat('#ffd35a', 0.9), 0, Math.cos(a) * 0.7, Math.sin(a) * 0.7, a); }
+    add(moon, geo('crescent', () => { const s = new THREE.Shape(); s.absarc(0, 0, 0.6, -2.1, 2.1, false); s.absarc(-0.28, 0, 0.6, 1.72, -1.72, true); return new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2); }), mat('#e6ecff', 0.8), 0, 0, 0);
+  },
   iapetus(g) {
     for (const z of [-0.24, 0.24]) { add(g, cyl(0.16, 0.18, 0.75), mat('#7d3b24'), 0, 0.375, z); add(g, box(0.28, 0.3, 0.3), mat(C.bronze), 0.08, 0.3, z); }
     add(g, cyl(0.46, 0.32, 0.85, 8), mat('#9c4326'), 0, 1.18, 0); add(g, box(0.16, 0.5, 0.5), mat(C.bronze), 0.34, 1.25, 0); add(g, cyl(0.36, 0.42, 0.22, 8), mat('#5c2a1a'), 0, 0.8, 0); add(g, ball(0.24), mat(C.skin), 0.04, 1.8, 0);
@@ -79,8 +92,11 @@ const ENEMY = {
     const spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.35, 1.12, 0.66); spear.userData.x = 0.35; add(spear, cyl(0.04, 0.04, 2.6), mat(C.wood), 0, 0, 0, 0, 0, -Math.PI / 2); add(spear, cone(0.12, 0.42, 6), mat('#e8d9b0', 0.2), 1.5, 0, 0, 0, 0, -Math.PI / 2); g.add(spear);
   },
 };
+const PARTS = new Set(['atlas', 'iapetus', 'hyperion']);
+const veils = new Map(); // see-through copies of the shared paint
+function faint(body, opacity) { body.traverse((o) => { if (!o.isMesh) return; const k = `${o.material.uuid}${opacity}`; if (!veils.has(k)) { const m = o.material.clone(); m.transparent = true; m.opacity = opacity; veils.set(k, m); } o.material = veils.get(k); }); }
 export function enemy(type) {
-  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = type === 'atlas' || type === 'iapetus' ? make() : bake(type, make); g.add(body); g.body = body; return g; // Atlas keeps his parts: he drops the sky. Iapetus keeps his so that the spear can move.
+  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = PARTS.has(type) ? make() : bake(type, make); g.add(body); g.body = body; if (type === 'empousa') faint(body, 0.7); if (type === 'hyperion') faint(body, 1); return g; // Atlas keeps his parts: he drops the sky. Iapetus keeps his so that the spear can move, and Hyperion's sun gives way to a moon. An Empousa is see-through, as towers hardly see her.
 }
 const ghostly = new THREE.MeshBasicMaterial({ color: '#7de0b0', transparent: true, opacity: 0.6, depthWrite: false });
 export function shade() { const g = bake('infantry', () => { const b = new THREE.Group(); ENEMY.infantry(b); return b; }); for (const m of g.children) { m.material = ghostly; m.castShadow = m.receiveShadow = false; } return g; }

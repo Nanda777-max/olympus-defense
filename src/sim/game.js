@@ -22,7 +22,7 @@ export class Game {
     const lv = base?.olympus ?? 1, hp = OLYMPUS.hp[lv - 1]; this.olympus = { hp, max: hp, level: lv, cd: 0 };
     for (const s of base?.structs ?? []) { // home: what the saved base holds, so a replay can save where things stand and nothing else
       if (this.grid.free(s.r, s.c)) { this.place(s.kind, s.r, s.c, s.level, s.spent).home = { r: s.r, c: s.c }; continue; }
-      const n = s.kind === 'wall' ? 0 : PRICES.fragments.slice(0, s.level - 1).reduce((a, b) => a + b, 0); this.coins += s.spent; if (n) { this.fragments[s.kind] = (this.fragments[s.kind] || 0) + n; this.used[s.kind] = (this.used[s.kind] || 0) - n; } this.emit('cleared', { kind: s.kind, coins: s.spent }); // a gate of this level stands here
+      const n = s.kind === 'wall' ? 0 : PRICES.fragments.slice(0, s.level - 1).reduce((a, b) => a + b, 0); this.coins += s.spent; if (n) { this.fragments[s.kind] = (this.fragments[s.kind] || 0) + n; this.used[s.kind] = (this.used[s.kind] || 0) - n; } this.emit('cleared', { kind: s.kind, coins: s.spent, gate: this.grid.at(s.r, s.c) !== '#' }); // a gate or a rock of this level stands here
     }
   }
   get over() { return this.phase === 'won' || this.phase === 'lost'; }

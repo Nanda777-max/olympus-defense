@@ -48,6 +48,16 @@ function walk(game, e, D) {
   }
 }
 
+// A Ker flies freely, over rocks too, to the nearest wounded tower. With none she goes for Olympus.
+function hunt(game, e, D) {
+  let prey = null, far = Infinity; const near = (r, c) => Math.hypot(c - e.x, r - e.z);
+  for (const s of game.structs.values()) if (s.kind !== 'wall' && !s.rubble && !(s.building > 0) && s.hp < s.max * D.hunts && near(s.r, s.c) < far) { prey = s; far = near(s.r, s.c); }
+  let home = null, left = Infinity; for (const [r, c] of game.grid.olympus) if (near(r, c) < left) { home = { r, c }; left = near(r, c); }
+  const goal = prey ?? home; if (!prey) far = left; e.left = left; e.to = [goal.r, goal.c];
+  if (far > 0.75) { const go = Math.min(far - 0.7, speedOf(e) * DT); e.x += ((goal.c - e.x) / far) * go; e.z += ((goal.r - e.z) / far) * go; const r = Math.round(e.z), c = Math.round(e.x); if (r !== e.r || c !== e.c) { e.trail.push([e.r, e.c]); e.r = r; e.c = c; } return; }
+  strike(game, e, (dmg) => { if (prey) { game.emit('preys', { r: prey.r, c: prey.c }); hurtStruct(game, prey, dmg); } else hurtOlympus(game, dmg); });
+}
+
 export function stepEnemies(game) {
   for (const e of game.enemies.slice()) {
     if (e.dead || game.over) continue; const D = ENEMIES[e.type];
@@ -55,7 +65,7 @@ export function stepEnemies(game) {
     if (e.burnT > 1e-9) { hurtEnemy(game, e, e.burn * DT, 'fire'); e.burnT -= DT; if (e.dead) continue; }
     if (e.stun > 0) { e.stun -= DT; continue; }
     if (D.boss && stepBoss(game, e)) continue;
-    walk(game, e, D);
+    if (D.hunts) hunt(game, e, D); else walk(game, e, D);
     if (D.hitsTowers && e.cd <= 0) {
       const y = Math.round(e.z), x = Math.round(e.x); let best = null;
       for (let r = y - 1; r <= y + 1; r++) for (let c = x - 1; c <= x + 1; c++) { const s = solid(game, r, c); if (s && s.kind !== 'wall' && (!best || Math.hypot(s.r - e.z, s.c - e.x) < Math.hypot(best.r - e.z, best.c - e.x) - 1e-9)) best = s; }

@@ -5,11 +5,14 @@ import { Effects } from './effects.js';
 import { ENEMIES } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { key } from '../sim/grid.js';
+import { dawnSpot, ringOf } from '../sim/bosses.js';
 
 // How high above the ground the health bar, the burning flame and the shots meet each kind of enemy.
-const HEIGHT = { heavy: { bar: 1.6, fire: 1.4, wide: 0.8 }, menoetius: { bar: 2.15, fire: 1.7, wide: 0.8 }, atlas: { fire: 2 }, iapetus: { fire: 2 }, harpy: { bar: 2.2, fire: 1.95 } };
+const HEIGHT = { heavy: { bar: 1.6, fire: 1.4, wide: 0.8 }, menoetius: { bar: 2.15, fire: 1.7, wide: 0.8 }, atlas: { fire: 2 }, iapetus: { fire: 2 }, hyperion: { fire: 2 }, harpy: { bar: 2.2, fire: 1.95 }, ker: { bar: 2.4, fire: 1.95 }, empousa: { bar: 1.4, fire: 1.1 } };
 const LOW = { bar: 1.1, fire: 0.9, wide: 0.5 }, FLY = 1.3, DOTS = 700;
 const UP = new THREE.Vector3(0, 1, 0), SKY = '#bfe0e6', STORM = '#6f7f95';
+// Background, sunlight and daylight while Hyperion turns the sky, and the colour of his ring.
+const SKIES = { sun: ['#f6dca2', '#ffd98a', 2.2, 1.8, '#ff7a1f'], last: ['#f5bf7c', '#ffc070', 2.3, 1.7, '#ff4a1f'], moon: ['#33406e', '#b9c8ff', 0.9, 1.35, '#e4ecff'], dawn: ['#f4b7bd', '#ffc4b8', 1.7, 1.8, '#ff4f8b'], dazed: ['#f4c9b7', '#ffd0b0', 1.9, 1.8, '#ff4f8b'] };
 const plain = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
 export class View {
   constructor(canvas) {
@@ -17,6 +20,7 @@ export class View {
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 140); this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(SKY); this.sky = 0;
     this.scale = 1; this.look = new THREE.Vector3(); this.pads = { top: 70, bottom: 120 };
     this.scene.add(this.hemi = new THREE.HemisphereLight('#ffffff', '#b9a98f', 1.9)); const sun = this.sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(2, 18, 16); sun.target.position.set(10, 0, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.normalBias = 0.04; this.scene.add(sun, sun.target);
+    this.mood = 0; this.light = 2; this.day = 1.9; this.tint = new THREE.Color(SKY); this.glow = new THREE.Color('#fff0d0'); // how far Hyperion has taken over the sky
     this.world = new THREE.Group(); this.scene.add(this.world); this.fx = new Effects(this.scene); this.ray = new THREE.Raycaster(); this.floor = new THREE.Plane(UP, 0);
     this.dir = new THREE.Vector3(); this.right = new THREE.Vector3(); this.structs = new Map(); this.foes = new Map(); this.ghosts = new Map(); this.bars = []; this.barGeo = new THREE.PlaneGeometry(1, 1);
     this.dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), plain('#ffffff', 0.85), DOTS); this.dot.frustumCulled = false; for (let i = 0; i < DOTS; i++) this.dot.setColorAt(i, new THREE.Color('#ffffff')); this.dot.count = 0; this.scene.add(this.dot);
@@ -25,12 +29,12 @@ export class View {
     this.reach = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72).rotateX(-Math.PI / 2), plain('#ffffff', 0.9)); this.reach.position.y = 0.07; this.reach.visible = false; this.scene.add(this.mark, this.reach); this.still = matchMedia('(prefers-reduced-motion: reduce)');
   }
   start(game) { // build the ground for a new level
-    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = null; this.shown = null; this.shake = 0;
+    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = null; this.shown = null; this.shake = 0; this.mood = 0; this.tint.set(SKY); this.glow.set('#fff0d0');
     const { rows, cols, map } = game.grid; this.rows = rows; this.cols = cols; const base = new THREE.Mesh(new THREE.BoxGeometry(cols + 1.2, 1.4, rows + 1.2), mat('#b9a27d')); base.position.set((cols - 1) / 2, -0.75, (rows - 1) / 2); base.receiveShadow = true; this.world.add(base);
     const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.97, 0.1, 0.97), new THREE.MeshLambertMaterial(), rows * cols), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) { m.setPosition(x, -0.05, r); tiles.setMatrixAt(i, m); tiles.setColorAt(i++, c.set((r + x) % 2 ? '#a9c388' : '#9fba7f')); if (map[r][x] === '#') { const k = rock(r * 7 + x); k.position.set(x, 0, r); this.world.add(k); } }
     tiles.receiveShadow = true; this.world.add(tiles); 
-    this.doors = game.grid.gates.map((at, i) => { const g = gate(); if (i) { g.rotation.y = Math.PI / 2; g.position.set(at[1], 0, at[0] + 0.7); } else g.position.set(at[1] - 0.7, 0, at[0]); this.world.add(g); return { at, door: g.getObjectByName('door') }; }); // The first gate is on the west edge and the second on the south edge.
+    this.doors = game.grid.gates.map((at, i) => { const g = gate(), side = game.grid.side(at); if (side !== 'west') { g.rotation.y = Math.PI / 2; g.position.set(at[1], 0, at[0] + (side === 'north' ? -0.7 : 0.7)); } else g.position.set(at[1] - 0.7, 0, at[0]); this.world.add(g); return { at, door: g.getObjectByName('door') }; }); // The first gate is on the west edge, the second on the south or north edge.
     this.temple = temple(); this.temple.position.set(game.grid.centre.c, 0, game.grid.centre.r); this.world.add(this.temple); this.recentre();
   }
 
@@ -94,14 +98,24 @@ export class View {
         spear.visible = !(v.away > 0); spear.position.x = spear.userData.x - pull * 0.8; v.g.body.rotation.z += pull * 0.18; if (e.warnT > 0) this.fx.fillStrip(pull);
       }
     }
+    this.drawSky(game, dt);
     for (const [id, v] of this.foes) if (!alive.has(id)) { v.g.removeFromParent(); this.foes.delete(id); }
     let n = 0; const m = new THREE.Matrix4(); for (const e of game.enemies) if (e.burnT > 0 && n < 80) { const p = this.foes.get(e.id).g.position; m.makeScale(1, 0.8 + 0.4 * Math.abs(Math.sin(game.tick * 0.5 + e.id)), 1).setPosition(p.x, HEIGHT[e.type]?.fire ?? LOW.fire, p.z); this.fire.setMatrixAt(n++, m); } this.fire.count = n; this.fire.instanceMatrix.needsUpdate = true;
     const up = new Set(); for (const s of game.shades) { up.add(s.id); let g = this.ghosts.get(s.id); if (!g) { g = shade(); g.position.set(s.x, 0, s.z); this.world.add(g); this.ghosts.set(s.id, g); } const dx = s.x - g.position.x, dz = s.z - g.position.z; if (Math.hypot(dx, dz) > 0.01) g.rotation.y = Math.atan2(-dz, dx); g.position.x += dx * ease; g.position.z += dz * ease; g.position.y = 0.12 + Math.sin(game.tick * 0.15 + s.id) * 0.06; }
     for (const [id, g] of this.ghosts) if (!up.has(id)) { g.removeFromParent(); this.ghosts.delete(id); }
     this.drawBars(game); this.drawRoute(game); this.fx.step(dt);
-    const o = game.olympus, fire = this.temple.getObjectByName('fire'); fire.scale.setScalar(0.5 + 0.6 * (o.hp / o.max) + (o.level - 1) * 0.25); this.sky += ((game.weather === 'storm' ? 1 : 0) - this.sky) * Math.min(1, dt * 2); this.scene.background.set(SKY).lerp(new THREE.Color(STORM), this.sky); this.sun.intensity = 2 - this.sky * 1.2; this.hemi.intensity = 1.9 - this.sky * 0.5;
+    const o = game.olympus, fire = this.temple.getObjectByName('fire'); fire.scale.setScalar(0.5 + 0.6 * (o.hp / o.max) + (o.level - 1) * 0.25); this.sky += ((game.weather === 'storm' ? 1 : 0) - this.sky) * Math.min(1, dt * 2); this.scene.background.set(SKY).lerp(new THREE.Color(STORM), this.sky).lerp(this.tint, this.mood); this.sun.intensity = (2 - this.sky * 1.2) * (1 - this.mood) + this.light * this.mood; this.hemi.intensity = (1.9 - this.sky * 0.5) * (1 - this.mood) + this.day * this.mood; this.sun.color.set('#fff0d0').lerp(this.glow, this.mood);
     this.shake = Math.max(0, this.shake - dt); this.cam.position.copy(this.look).addScaledVector(this.dir, 60); if (this.shake > 0 && !this.still.matches) this.cam.position.y += Math.sin(this.shake * 90) * 0.12 * this.shake * 4;
     this.r.render(this.scene, this.cam);
+  }
+  drawSky(game, dt) { // Hyperion's sky, the ring around him, and the mark where he will stand at Dawn
+    const e = game.boss, look = e?.sky ? SKIES[e.sky] : null, k = Math.min(1, dt * 2.5), calm = this.still.matches; this.mood += ((look ? 1 : 0) - this.mood) * k;
+    if (look) { this.tint.lerp(new THREE.Color(look[0]), k); this.glow.lerp(new THREE.Color(look[1]), k); this.light += (look[2] - this.light) * k; this.day += (look[3] - this.day) * k; }
+    const spot = dawnSpot(game); this.fx.dawn(spot, calm ? 0 : Math.sin(game.tick * 0.12)); if (!look) { this.fx.sky(null); return; }
+    const v = this.foes.get(e.id), D = ENEMIES[e.type], dawn = e.sky === 'dawn', p = v.g.position, soon = e.told && !calm ? 0.55 + 0.45 * Math.cos(game.tick * 0.5) : 1; // it blinks when the sky is about to turn
+    this.fx.sky(e.sky === 'dazed' ? null : { x: p.x, z: p.z, r: ringOf(e), share: dawn ? Math.max(0, e.light / D.breakAt) : 1, color: look[4], fill: e.sky === 'moon' ? 0.2 : dawn ? 0.5 : 0.3, edge: 0.95 * soon });
+    const night = e.sky === 'moon', sun = v.g.body.getObjectByName('sun'); sun.visible = !night; v.g.body.getObjectByName('moon').visible = night; if (!calm) sun.rotation.x += dt * (dawn ? 2.4 : 0.5); if (e.sky === 'dazed') v.g.body.rotation.z += calm ? 0.25 : 0.25 + Math.sin(game.tick * 0.3) * 0.06; if (dawn) v.g.body.position.y += 0.12;
+    if (v.night !== night) { v.night = night; const seen = new Set(); v.g.body.traverse((o) => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); o.material.opacity = night ? 0.6 : 1; } }); }
   }
   bar(i) { let b = this.bars[i]; if (!b) { const g = new THREE.Group(), back = new THREE.Mesh(this.barGeo, new THREE.MeshBasicMaterial({ color: '#2b2230', depthTest: false })), fill = new THREE.Mesh(this.barGeo, new THREE.MeshBasicMaterial({ color: '#59c14a', depthTest: false })); back.renderOrder = 10; fill.renderOrder = 11; g.add(back, fill); this.scene.add(g); b = this.bars[i] = { g, back, fill }; } b.g.visible = true; return b; }
   drawBars(game) {
@@ -121,6 +135,8 @@ export class View {
     else if (e.type === 'spearWarning') this.fx.warnStrip(e); else if (e.type === 'spear') { this.fx.unstrip(); this.fx.spear(e); this.shake = 0.25; }
     else if (e.type === 'stolen') { const p = this.foes.get(e.id)?.g.position; if (p) this.fx.burst(p.x, p.z, 0.6, '#f2b632', 0.4, p.y + 0.3); } else if (e.type === 'wallBroken' || e.type === 'towerDown') this.fx.burst(e.c, e.r, 1, '#8b8078', 0.6);
     else if (e.type === 'slamWarning') this.fx.warn(e); else if (e.type === 'slamOff') this.fx.unwarn(); else if (e.type === 'slam') { this.fx.unwarn(); this.fx.burst(e.x, e.z, e.r, '#ff4b38', 0.5); this.shake = 0.35; }
+    else if (e.type === 'scorch') this.fx.burst(e.c, e.r, 0.75, '#ff7a1f', 0.45, 0.5); else if (e.type === 'preys') this.fx.burst(e.c, e.r, 0.7, '#8a1f33', 0.35, 0.6);
+    else if (e.type === 'sky' && e.from) this.fx.burst(e.x, e.z, 3.4, SKIES[e.sky][4], 0.7);
     else if (e.type === 'lucky') this.fx.burst(e.x, e.z, 0.8, '#4fae6b', 0.4); else if (e.type === 'shade') this.fx.burst(e.x, e.z, 0.7, '#7de0b0', 0.5);
     else if (e.type === 'push') this.fx.burst(e.x, e.z, 1.8, '#d6f3ff', 0.6); else if (e.type === 'shield') this.fx.burst(e.c, e.r, 0.8, '#ffffff', 0.4); else if (e.type === 'built' || e.type === 'upgraded' && !e.base) this.fx.burst(e.c, e.r, 0.9, '#ffffff', 0.35);
   }

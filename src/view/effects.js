@@ -9,7 +9,7 @@ export class Effects {
   put(mesh, life, update, own = false) { this.scene.add(mesh); this.list.push({ mesh, life, t: 0, update, own }); return mesh; }
   step(dt) { const now = this.list; this.list = []; const kept = now.filter((e) => { e.t += dt; const k = Math.min(1, e.t / e.life); e.update(k, e.mesh); if (k < 1) return true; this.drop(e); return false; }); this.list = kept.concat(this.list); } // An update may add a new effect, which must be kept.
   drop(e) { this.scene.remove(e.mesh); e.mesh.material.dispose(); if (e.own) e.mesh.geometry.dispose(); }
-  clear() { this.list.forEach((e) => this.drop(e)); this.list = []; this.unwarn(); this.unstrip(); }
+  clear() { this.list.forEach((e) => this.drop(e)); this.list = []; this.unwarn(); this.unstrip(); this.sky(null); this.dawn(null); }
   shot(e) {
     const top = new THREE.Vector3(e.c, e.kind === 'olympus' ? 3.7 : 1.9, e.r);
     if (e.kind === 'zeus') {
@@ -32,6 +32,15 @@ export class Effects {
     const part = (material, px, py, pz, sx, sz) => { const m = new THREE.Mesh(this.band, material); m.position.set(px, py, pz); m.scale.set(sx, 1, sz); g.add(m); return m; };
     for (const side of [-width, width]) part(edge, 0, 0.01, side, reach, t); for (const end of [0, reach - t]) part(edge, end, 0.01, 0, t, width * 2);
     const fill = part(paint, 0, 0, 0, 0.01, width * 2); g.position.set(x, 0.09, z); g.rotation.y = Math.atan2(-dz, dx); this.scene.add(g); this.strip = { g, fill, edge, paint, reach };
+  }
+  // Hyperion's ring follows him, and the rose mark waits where he will stand at Dawn. Both show through towers, so that a crowd cannot hide them.
+  sky(look) { // look: { x, z, r, color, edge, fill } or null
+    if (!look) { if (this.halo) this.halo.visible = false; return; } if (!this.halo) { this.halo = new THREE.Group(); this.halo.add(new THREE.Mesh(this.disc, flat('#ffffff', 1)), new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 72).rotateX(-Math.PI / 2), flat('#ffffff', 1))); this.halo.children.forEach((m, i) => { m.position.y = 0.08 + i * 0.01; m.renderOrder = 1 + i; m.material.depthTest = !i; }); this.scene.add(this.halo); }
+    const [fill, edge] = this.halo.children; this.halo.visible = true; this.halo.position.set(look.x, 0, look.z); fill.scale.setScalar(Math.max(0.01, look.r * look.share)); edge.scale.setScalar(look.r); fill.material.color.set(look.color); edge.material.color.set(look.color); fill.material.opacity = look.fill; edge.material.opacity = look.edge;
+  }
+  dawn(at, beat) {
+    if (!at) { if (this.rose) this.rose.visible = false; return; } if (!this.rose) { const g = this.rose = new THREE.Group(), pink = flat('#ff4f8b', 0.85), pale = flat('#fff3d6', 0.95); pink.depthTest = pale.depthTest = false; g.add(new THREE.Mesh(this.disc, pale), new THREE.Mesh(this.disc, pink)); g.children[0].scale.setScalar(0.5); g.children[1].scale.setScalar(0.36); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, m = new THREE.Mesh(this.band, pink); m.scale.set(0.34, 1, 0.14); m.rotation.y = a; m.position.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); g.add(m); } g.children.forEach((m, i) => { m.position.y = 0.1 + (i ? 0.01 : 0); m.renderOrder = i ? 4 : 3; }); this.scene.add(g); }
+    this.rose.visible = true; this.rose.position.set(at.x, 0, at.z); this.rose.scale.setScalar(1 + beat * 0.15); this.rose.rotation.y = beat * 0.2;
   }
   fillStrip(share) { if (this.strip) this.strip.fill.scale.x = Math.max(0.01, this.strip.reach * share); }
   unstrip() { if (!this.strip) return; this.scene.remove(this.strip.g); this.strip.edge.dispose(); this.strip.paint.dispose(); this.strip = null; }

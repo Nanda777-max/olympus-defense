@@ -22,6 +22,9 @@ export function cdRate(game, s) {
   if (s.kind === 'ares' && guarded(game, s)) rate *= SYNERGIES.council.speed;
   return rate;
 }
+// Some enemies are hidden: only towers this close can hit them. 0 means every tower can.
+export const veilOf = (e) => ENEMIES[e.type].veil ?? (e.sky === 'moon' ? ENEMIES[e.type].ring : 0);
+const sees = (e, x, z) => { const v = veilOf(e); return !v || Math.hypot(e.x - x, e.z - z) <= v + 1e-9; };
 // Which synergies a tower is part of right now
 export function synergiesOf(game, s) {
   return Object.entries(SYNERGIES).filter(([, y]) => y.gods.includes(s.kind)).map(([id, y]) => {
@@ -39,11 +42,11 @@ function meet(game, id, x, z) { if (!game.met.has(id)) { game.met.add(id); game.
 export const protectedBy = (game, D) => !!D.son && game.enemies.some((o) => o.type === D.son && !o.dead);
 export function hurtEnemy(game, e, amount, from = null) {
   if (e.dead) return 0;
-  const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1; if (protectedBy(game, D)) more *= D.shielded;
+  const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1; if (protectedBy(game, D)) more *= D.shielded; if (e.sky === 'dazed') more *= D.dazed;
   if (e.markT > 1e-9) more *= TOWERS.artemis.mark;
   if (e.melt && e.burnT > 1e-9 && from !== 'fire') more *= TOWERS.hephaestus.melt;
   if (e.sunT > 1e-9 && e.moonT > 1e-9) { more *= SYNERGIES.hunt.dmg; meet(game, 'hunt', e.x, e.z); }
-  const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (from !== 'fire') e.flash = game.tick;
+  const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (e.sky === 'dawn') e.light -= dealt; if (from !== 'fire') e.flash = game.tick;
   if (e.hp <= 1e-9) {
     e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.coins += e.bag; game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins: coins + e.bag });
     if (!D.boss && !D.titan) raise(game, e);
@@ -87,14 +90,14 @@ export function hurtOlympus(game, amount) {
 }
 
 // ---------------------------------------------------------------- shooting
-const targets = (game, x, z, range) => game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= range).sort((a, b) => a.left - b.left || a.id - b.id);
+const targets = (game, x, z, range) => game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= range && sees(e, x, z)).sort((a, b) => a.left - b.left || a.id - b.id);
 
 const SHOOT = {
   archer(game, s, T, list) { const n = s.level >= 3 ? T.arrows : 1, hit = []; for (let i = 0; i < n; i++) { const e = list[i] ?? list[0]; hit.push(e); hurtEnemy(game, e, damageOf(s), s); } return hit; },
   athena(game, s, T, list) { hurtEnemy(game, list[0], damageOf(s), s); return [list[0]]; },
   ares(game, s, T, list) { const e = list[0]; hurtEnemy(game, e, damageOf(s) * (ENEMIES[e.type].big ? T.vsBig : 1), s); return [e]; },
   poseidon(game, s, T, list) {
-    const { x, z } = list[0], hit = game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= T.splash), wave = s.level >= 3 && ++s.shots % (s.level === 4 ? T.pushTop : T.pushEvery) === 0;
+    const { x, z } = list[0], hit = game.enemies.filter((e) => !e.dead && Math.hypot(e.x - x, e.z - z) <= T.splash && sees(e, s.c, s.r)), wave = s.level >= 3 && ++s.shots % (s.level === 4 ? T.pushTop : T.pushEvery) === 0;
     for (const e of hit) {
       hurtEnemy(game, e, damageOf(s), s); const D = ENEMIES[e.type]; e.slow = T.slow * (D.slowed ?? 1); e.slowT = T.slowSecs;
       if (wave && !D.boss && !e.dead) pushBack(game, e, T.push);
@@ -108,7 +111,7 @@ const SHOOT = {
       hurtEnemy(game, e, dmg * (wet ? Y.dmg : 1), s); hit.push(e); dmg *= T.fade;
       if (i === 0 && s.level >= 3 && !ENEMIES[e.type].boss) e.stun = Math.max(e.stun, T.stun);
       const from = e, reach = T.jump + (wet ? Y.jump : 0), d = (o) => Math.hypot(o.x - from.x, o.z - from.z);
-      e = game.enemies.filter((o) => !o.dead && !hit.includes(o) && d(o) <= reach + 1e-9).sort((a, b) => d(a) - d(b) || a.id - b.id)[0];
+      e = game.enemies.filter((o) => !o.dead && !hit.includes(o) && sees(o, s.c, s.r) && d(o) <= reach + 1e-9).sort((a, b) => d(a) - d(b) || a.id - b.id)[0];
     }
     return hit;
   },

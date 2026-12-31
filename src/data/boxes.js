@@ -10,4 +10,4 @@ export const BOX = { price: 80, perLevel: 3 };   // coins, and only coins earned
 export const UNIVERSAL = { perCard: 2, price: { rare: 30, epic: 60 } };
 export const START = { cards: { archer: 1 }, boxes: 3 };
 export const CHEST = { cards: 3, floor: 'rare' }; // the Titan Chest, once for each Titan: if no earlier card reached this rarity, the last one does
-export const TITANS = { atlas: { name: 'Atlas' }, iapetus: { name: 'Iapetus' } };
+export const TITANS = { atlas: { name: 'Atlas' }, iapetus: { name: 'Iapetus' }, hyperion: { name: 'Hyperion' } };
