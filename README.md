@@ -17,12 +17,14 @@ Then open http://localhost:5240.
 1. Choose a building at the bottom, then click a square. On a phone, tap once to preview and again to build.
 2. The dotted line is where enemies will walk. Walls and towers bend it.
 3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.
-4. Click a building to upgrade, repair, sell or rebuild it. Click the temple to strengthen Olympus.
+4. Click a building to upgrade, repair, move, sell or rebuild it. Moving is free, and selling returns half. Both only work between waves. Click the temple to strengthen Olympus.
 5. Beat Atlas in wave 4. If Olympus reaches 0 health, the level is lost.
+6. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy more boxes between waves, and a new tower can be placed at once.
 
 | Key | Action |
 | --- | --- |
-| 1 to 6 | Choose a building |
+| 1 to 9 | Choose a building |
+| C | Towers and boxes |
 | Space | Start the wave |
 | P | Pause |
 | Esc | Cancel |
@@ -32,9 +34,10 @@ Then open http://localhost:5240.
 
 - You can close every route. Enemies then break through a wall.
 - Siege rams and Atlas ignore the maze and walk straight at Olympus.
+- Upgrades to levels 3 and 4 need fragments, which come from duplicate cards. They are used up when you win and come back when you lose.
 - Walls can only be built between waves. A tower built during a wave takes 6 seconds, and may not stand on the enemy route.
-- Poseidon and Zeus work well together. So do Athena and Ares.
-- Winning saves your base. You can play again with it, or from an empty field.
+- Poseidon and Zeus work well together. So do Athena and Ares, and Artemis and Apollo.
+- Winning saves your base. Coins you have left go to a treasury that buys boxes. You can play again with it, or from an empty field.
 - Progress is saved in this browser only.
 
 ## Change the numbers
@@ -52,7 +55,7 @@ Everything that affects balance is in `src/data/`: towers, enemies, prices, the 
 | `src/data/` | All numbers and names |
 | `src/sim/` | The rules. No drawing, so they also run in Node |
 | `src/view/` | The 3D battlefield, shapes and effects |
-| `src/ui/` | Counters, build bar, panels, mouse and touch |
+| `src/ui/` | Counters, build bar, panels, collection, mouse and touch |
 | `src/save.js` | Browser storage |
 | `src/main.js` | Screens and the play loop |
 | `docs/` | Design, build plan and status |
