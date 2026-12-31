@@ -36,16 +36,17 @@ export function synergiesOf(game, s) {
 function meet(game, id, x, z) { if (!game.met.has(id)) { game.met.add(id); game.emit('synergy', { id, x, z }); } }
 
 // ---------------------------------------------------------------- damage
+export const protectedBy = (game, D) => !!D.son && game.enemies.some((o) => o.type === D.son && !o.dead);
 export function hurtEnemy(game, e, amount, from = null) {
   if (e.dead) return 0;
-  const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1;
+  const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1; if (protectedBy(game, D)) more *= D.shielded;
   if (e.markT > 1e-9) more *= TOWERS.artemis.mark;
   if (e.melt && e.burnT > 1e-9 && from !== 'fire') more *= TOWERS.hephaestus.melt;
   if (e.sunT > 1e-9 && e.moonT > 1e-9) { more *= SYNERGIES.hunt.dmg; meet(game, 'hunt', e.x, e.z); }
   const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (from !== 'fire') e.flash = game.tick;
   if (e.hp <= 1e-9) {
-    e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins });
-    if (!D.boss) raise(game, e);
+    e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.coins += e.bag; game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins: coins + e.bag });
+    if (!D.boss && !D.titan) raise(game, e);
     if (from?.kind === 'ares' && from.level >= 3) from.rage = TOWERS.ares.rageSecs;
   }
   return dealt;
@@ -134,7 +135,7 @@ export function stepTowers(game) {
     if (s.stun > 0) { s.stun -= DT; continue; }
     if (s.cd > 0) s.cd -= DT * cdRate(game, s);
     if (s.cd > 1e-9 || !TOWERS[s.kind].dmg) continue;
-    const T = TOWERS[s.kind], list = targets(game, s.c, s.r, rangeOf(game, s)); if (!list.length) continue;
+    const T = TOWERS[s.kind], list = targets(game, s.c, s.r, rangeOf(game, s)).filter((e) => !T.ground || !ENEMIES[e.type].fly); if (!list.length) continue;
     if (s.kind === 'ares' && guarded(game, s)) meet(game, 'council', s.c, s.r);
     const hit = SHOOT[s.kind](game, s, T, list); s.cd = T.cd; game.emit('shot', { kind: s.kind, r: s.r, c: s.c, level: s.level, to: hit.map((e) => ({ id: e.id, x: e.x, z: e.z })) });
   }

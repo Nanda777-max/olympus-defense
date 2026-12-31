@@ -10,7 +10,7 @@ export const TOWERS = {
   athena:   { name: 'Athena', rarity: 'rare', title: 'Goddess of strategy', cost: 100, hp: 300, dmg: 16, cd: 1.5, range: 2.5,
     text: 'Nearby walls and towers take 25% less damage and slowly heal.', special: 'Each nearby structure ignores one hit every 10 seconds.', guard: 0.25, heal: 2, shieldEvery: 10 },
   ares:     { name: 'Ares', rarity: 'rare', title: 'God of war', cost: 130, hp: 260, dmg: 55, cd: 1.3, range: 2.5,
-    text: 'One heavy hit. +50% against heavies and Titans.', special: 'A kill makes him attack 50% faster for 5 seconds.', vsBig: 1.5, rage: 1.5, rageSecs: 5 },
+    text: 'One heavy hit. +50% against heavies and Titans. Cannot hit flyers.', ground: true, special: 'A kill makes him attack 50% faster for 5 seconds.', vsBig: 1.5, rage: 1.5, rageSecs: 5 },
   hephaestus: { name: 'Hephaestus', rarity: 'rare', title: 'God of the forge', cost: 110, hp: 240, dmg: 14, cd: 1.2, range: 3,
     text: 'Sets enemies on fire: 18 damage a second for 3 seconds.', special: 'Burning enemies take 20% more damage from everyone.', burn: 18, burnSecs: 3, melt: 1.2 },
   apollo:   { name: 'Apollo', rarity: 'epic', title: 'God of light', cost: 140, hp: 180, dmg: 19, cd: 1.1, range: 5,

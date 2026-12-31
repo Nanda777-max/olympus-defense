@@ -2,7 +2,7 @@
 // The screen reads this state, sends commands, and drains `events`.
 import { TOWERS, KINDS } from '../data/towers.js';
 import { BOX } from '../data/boxes.js';
-import { WALL, OLYMPUS, BUILD_SECS, BUILDING_HP, MEND_SECS, EARLY_COIN } from '../data/economy.js';
+import { WALL, OLYMPUS, PRICES, BUILD_SECS, BUILDING_HP, MEND_SECS, EARLY_COIN } from '../data/economy.js';
 import { Grid, key } from './grid.js';
 import { rng } from './rng.js';
 import { queueFor } from './waves.js';
@@ -20,7 +20,10 @@ export class Game {
     this.fragments = { ...fragments }; this.unlocked = new Set(unlocked); this.used = {}; this.earned = 0; this.paysBoxes = paysBoxes; this.boxSpent = 0; this.boxStock = boxStock; this.shades = []; this.structs = new Map(); this.enemies = []; this.queue = []; this.events = []; this.log = [];
     this.uid = 1; this.met = new Set(); this.kills = 0; this.dirty = true;
     const lv = base?.olympus ?? 1, hp = OLYMPUS.hp[lv - 1]; this.olympus = { hp, max: hp, level: lv, cd: 0 };
-    for (const s of base?.structs ?? []) this.place(s.kind, s.r, s.c, s.level, s.spent);
+    for (const s of base?.structs ?? []) { // home: what the saved base holds, so a replay can save where things stand and nothing else
+      if (this.grid.free(s.r, s.c)) { this.place(s.kind, s.r, s.c, s.level, s.spent).home = { r: s.r, c: s.c }; continue; }
+      const n = s.kind === 'wall' ? 0 : PRICES.fragments.slice(0, s.level - 1).reduce((a, b) => a + b, 0); this.coins += s.spent; if (n) { this.fragments[s.kind] = (this.fragments[s.kind] || 0) + n; this.used[s.kind] = (this.used[s.kind] || 0) - n; } this.emit('cleared', { kind: s.kind, coins: s.spent }); // a gate of this level stands here
+    }
   }
   get over() { return this.phase === 'won' || this.phase === 'lost'; }
   get resting() { return this.phase === 'prep' || this.phase === 'break'; }
@@ -41,14 +44,15 @@ export class Game {
     if (this.dirty) { this.fields = {}; this.dirty = false; this.version = (this.version || 0) + 1; }
     return this.fields[mode] ??= this.grid.field(mode, this.structs);
   }
-  route() {
-    const open = this.grid.route('open', this.structs, this.field('open'));
-    return open ? { route: open, sealed: false } : { route: this.grid.route('breach', this.structs, this.field('breach')), sealed: true };
+  get gates() { return this.grid.gates.filter((g, i) => !i || this.level.waves.slice(0, this.wave + 1).some((w) => w.some((q) => q.gate === i + 1))); } // those open by this wave
+  ways(field, structs) { // one route from each open gate. The first is also given by itself
+    const routes = this.gates.map((g) => { const open = this.grid.route('open', structs, field('open'), g); return open ? { route: open, sealed: false } : { route: this.grid.route('breach', structs, field('breach'), g), sealed: true }; });
+    const closed = routes.filter((w) => w.sealed).length; return { route: routes[0].route, sealed: closed > 0, closed, routes };
   }
-  preview(kind, r, c, from = null) { // the route if this were built here, or moved here
-    const trial = new Map(this.structs); if (from) trial.delete(key(...from)); trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
-    const open = this.grid.route('open', trial);
-    return open ? { route: open, sealed: false } : { route: this.grid.route('breach', trial), sealed: true };
+  route() { return this.ways((mode) => this.field(mode), this.structs); }
+  preview(kind, r, c, from = null) { // the routes if this were built here, or moved here
+    const trial = new Map(this.structs), made = {}; if (from) trial.delete(key(...from)); trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
+    return this.ways((mode) => made[mode] ??= this.grid.field(mode, trial), trial);
   }
 
   // ---------------------------------------------------------------- commands
@@ -60,7 +64,7 @@ export class Game {
       if (this.olympus.level >= OLYMPUS.hp.length) return no('Olympus is at its highest level');
       return this.pay(OLYMPUS.upgrade[this.olympus.level - 1]);
     }
-    if (type === 'buyBox') return !this.resting ? no('Boxes can only be opened between waves') : !this.paysBoxes ? no('Coins from a level played with your saved base cannot buy boxes') : this.boxStock < 1 ? no(`You have bought all ${BOX.perLevel} boxes this level sells`) : this.coins < BOX.price ? no('Not enough coins') : this.boxCoins < BOX.price ? no(`Earn ${BOX.price - this.boxCoins} more coins from kills and waves`) : yes(BOX.price);
+    if (type === 'buyBox') return !this.resting ? no('Boxes can only be opened between waves') : !this.paysBoxes ? no('You have won this level before, so a replay with your saved base sells no boxes') : this.boxStock < 1 ? no(`You have bought all ${BOX.perLevel} boxes this level sells`) : this.coins < BOX.price ? no('Not enough coins') : this.boxCoins < BOX.price ? no(`Earn ${BOX.price - this.boxCoins} more coins from kills and waves`) : yes(BOX.price);
     if (type === 'reward') return Object.hasOwn(TOWERS, cmd.kind) ? yes() : no('Unknown tower'); // what the box held
     if (type === 'build') return this.canBuild(cmd, s);
     if (!s) return no('Nothing is built here');
@@ -95,7 +99,7 @@ export class Game {
   fits(r, c) { // during a wave a new tower must leave the enemies' way alone
     if (this.resting) return null;
     if (this.enemies.some((e) => Math.abs(e.x - c) < 0.8 && Math.abs(e.z - r) < 0.8)) return no('An enemy is in the way');
-    return this.route().route.some(([y, x]) => y === r && x === c) ? no('This would change the enemy route during a wave') : null;
+    return this.route().routes.some((w) => w.route.some(([y, x]) => y === r && x === c)) ? no('This would change the enemy route during a wave') : null;
   }
 
   command(cmd) {
@@ -128,7 +132,7 @@ export class Game {
     if (this.over) return;
     this.tick++;
     if (this.phase === 'break') { this.breakT -= DT; if (this.breakT <= 0) this.beginWave(); }
-    if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) spawn(this, this.queue.shift().type); }
+    if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) { const { type, gate } = this.queue.shift(); spawn(this, type, this.grid.gates[gate - 1]); } }
     stepEnemies(this); if (this.over) return;
     this.stepRepairs(DT); stepTowers(this); stepShades(this);
     this.enemies = this.enemies.filter((e) => !e.dead);

@@ -62,9 +62,25 @@ const ENEMY = {
     add(g, cyl(0.5, 0.34, 0.9, 8), mat('#8f7bb3'), 0, 1.1, 0); add(g, ball(0.26), mat('#a58fc7'), 0.12, 1.68, 0); for (const z of [-0.5, 0.5]) add(g, cyl(0.12, 0.14, 0.8), mat('#8f7bb3'), 0, 1.75, z * 1.1, z > 0 ? 0.25 : -0.25);
     const sky = add(g, ball(0.75), mat('#4f7fd1', 0.35), 0, 2.75, 0); sky.name = 'sky'; const band = add(sky, ring(0.78, 0.04), mat(C.gold, 0.5), 0, 0, 0, 1.1, 0.4); band.castShadow = false;
   },
+  harpy(g) { // The scene lifts her into the air, so she is modelled just above the ground.
+    add(g, cyl(0.13, 0.07, 0.3, 8), mat('#5e7f80'), 0, 0.27, 0, 0, 0, -0.25); add(g, ball(0.11), mat('#eaded2'), 0.08, 0.5, 0); add(g, cone(0.1, 0.2, 6), mat('#6e6257'), 0.02, 0.6, 0, 0, 0, 0.6); add(g, cone(0.09, 0.34, 4), mat('#6e6257'), -0.22, 0.2, 0, 0, 0, Math.PI / 2 + 0.3);
+    for (const d of [-1, 1]) { add(g, box(0.28, 0.04, 0.34), mat('#5e7f80'), -0.02, 0.38, d * 0.27, -d * 0.25); add(g, box(0.18, 0.035, 0.28), mat('#6e6257'), -0.06, 0.47, d * 0.55, -d * 0.35); add(g, cyl(0.02, 0.02, 0.14), mat(C.gold), 0.02, 0.07, d * 0.06); }
+  },
+  menoetius(g) {
+    for (const z of [-0.18, 0.18]) add(g, cyl(0.12, 0.15, 0.5), mat('#4a1f24'), 0, 0.25, z); add(g, cyl(0.38, 0.25, 0.7, 8), mat('#7a2a2c'), 0, 0.85, 0); add(g, ball(0.22), mat(C.skin), 0.08, 1.36, 0);
+    for (const [x, y, z, h] of [[0, 1.66, 0, 0.36], [-0.12, 1.58, 0.12, 0.28], [-0.12, 1.58, -0.12, 0.28], [-0.2, 1.46, 0, 0.3]]) add(g, cone(0.1, h, 6), mat('#ff8a2a', 0.8), x, y, z, 0, 0, 0.3);
+    for (const d of [-1, 1]) { add(g, cyl(0.1, 0.12, 0.62), mat('#7a2a2c'), 0.06, 0.82, d * 0.48, -d * 0.2); add(g, cone(0.09, 0.32, 6), mat('#3b2f3f'), 0, 1.34, d * 0.38, d * 0.5); add(g, cone(0.05, 0.24, 5), mat(C.marble), 0.14, 1.56, d * 0.17, d * 0.6); }
+  },
+  iapetus(g) {
+    for (const z of [-0.24, 0.24]) { add(g, cyl(0.16, 0.18, 0.75), mat('#7d3b24'), 0, 0.375, z); add(g, box(0.28, 0.3, 0.3), mat(C.bronze), 0.08, 0.3, z); }
+    add(g, cyl(0.46, 0.32, 0.85, 8), mat('#9c4326'), 0, 1.18, 0); add(g, box(0.16, 0.5, 0.5), mat(C.bronze), 0.34, 1.25, 0); add(g, cyl(0.36, 0.42, 0.22, 8), mat('#5c2a1a'), 0, 0.8, 0); add(g, ball(0.24), mat(C.skin), 0.04, 1.8, 0);
+    add(g, cyl(0.2, 0.28, 0.24, 10), mat(C.bronze), 0, 1.98, 0); add(g, box(0.56, 0.24, 0.09), mat(C.red, 0.2), -0.05, 2.2, 0);
+    for (const d of [-1, 1]) { add(g, ball(0.2), mat(C.bronze), 0, 1.55, d * 0.46); add(g, cyl(0.11, 0.12, 0.6), mat('#9c4326'), 0.1, 1.25, d * 0.55, 0, 0, 0.35); }
+    const spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.35, 1.12, 0.66); spear.userData.x = 0.35; add(spear, cyl(0.04, 0.04, 2.6), mat(C.wood), 0, 0, 0, 0, 0, -Math.PI / 2); add(spear, cone(0.12, 0.42, 6), mat('#e8d9b0', 0.2), 1.5, 0, 0, 0, 0, -Math.PI / 2); g.add(spear);
+  },
 };
 export function enemy(type) {
-  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = type === 'atlas' ? make() : bake(type, make); g.add(body); g.body = body; return g; // Atlas keeps his parts: he drops the sky
+  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = type === 'atlas' || type === 'iapetus' ? make() : bake(type, make); g.add(body); g.body = body; return g; // Atlas keeps his parts: he drops the sky. Iapetus keeps his so that the spear can move.
 }
 const ghostly = new THREE.MeshBasicMaterial({ color: '#7de0b0', transparent: true, opacity: 0.6, depthWrite: false });
 export function shade() { const g = bake('infantry', () => { const b = new THREE.Group(); ENEMY.infantry(b); return b; }); for (const m of g.children) { m.material = ghostly; m.castShadow = m.receiveShadow = false; } return g; }
@@ -75,5 +91,5 @@ export function temple() {
   add(g, box(1.3, 1.25, 1.3), mat('#d9c9a8'), 0, 1.5, 0); add(g, box(2.4, 0.2, 2.4), mat(C.marble), 0, 2.3, 0); add(g, geo('roof', () => { const r = new THREE.CylinderGeometry(1.42, 1.42, 2.5, 3); r.rotateZ(Math.PI / 2); r.rotateX(Math.PI / 2 * 3); return r; }), mat('#c96f4a'), 0, 2.75, 0).scale.set(1, 0.45, 0.98);
   const fire = add(g, ball(0.22), mat(C.gold, 0.9), 0, 3.75, 0); fire.name = 'fire'; return g;
 }
-export function gate() { const g = new THREE.Group(); for (const z of [-0.75, 0.75]) { add(g, box(0.5, 2, 0.5), mat(C.dark), 0, 1, z); add(g, ball(0.16), mat('#ff5a36', 0.9), 0, 2.2, z); } add(g, box(0.5, 0.35, 2), mat('#54425a'), 0, 1.75, 0); return g; }
+export function gate() { const g = new THREE.Group(); for (const z of [-0.75, 0.75]) { add(g, box(0.5, 2, 0.5), mat(C.dark), 0, 1, z); add(g, ball(0.16), mat('#ff5a36', 0.9), 0, 2.2, z); } add(g, box(0.5, 0.35, 2), mat('#54425a'), 0, 1.75, 0); add(g, box(0.2, 1.6, 1), mat('#241c28'), 0, 0.8, 0).name = 'door'; return g; }
 export const rock = (seed) => { const g = new THREE.Group(), a = seed * 2.4; add(g, geo('rock', () => new THREE.DodecahedronGeometry(0.5)), mat('#8e8794'), 0, 0.3, 0, a, a * 1.7, 0).scale.set(1, 0.9 + (seed % 3) * 0.2, 1); add(g, geo('rock', null), mat('#a59dab'), 0.2, 0.2, 0.2, a, 0, a).scale.setScalar(0.5); return g; };

@@ -3,6 +3,7 @@ import { TOWERS, KINDS } from '../data/towers.js';
 import { PRICES } from '../data/economy.js';
 import { ODDS, CARDS, DUPES, PITY, BOX, RARITIES, TITANS, UNIVERSAL } from '../data/boxes.js';
 import { unlocked, need, due, canSwap } from '../sim/boxes.js';
+import { LEVELS } from '../data/levels.js';
 import { strip, LAND } from './reel.js';
 import { el } from './panels.js';
 const $ = (id) => document.getElementById(id), cap = (s) => s[0].toUpperCase() + s.slice(1), plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -39,7 +40,8 @@ export function drawCollection(c, game, titans = []) {
   const pity = (r, words) => el('div', { className: `pity ${r}` }, el('span', { textContent: d[r] ? `${words} guaranteed after ${plural(d[r], 'more box', 'more boxes')}` : `Next box: ${words} guaranteed` }), meter(PITY[r] - d[r], PITY[r]));
   const lucky = Math.round((ODDS.legendary / (ODDS.epic + ODDS.legendary)) * 100); $('odds').replaceChildren(t, pity('epic', 'Epic or better'), pity('legendary', 'Legendary'), el('p', { className: 'small', textContent: `A guaranteed "Epic or better" card has a ${lucky}% chance of being Legendary.` }));
   const waiting = c.chests[0]; $('openTitan').hidden = !waiting; $('openTitan').disabled = !!o.free.why; if (waiting) $('openTitan').textContent = chestLabel(waiting);
-  $('titanNote').textContent = waiting ? o.free.why || 'Won in battle and waiting for you. Each card also counts towards the guarantees above.' : titans.length ? `Opened: ${titans.map((k) => TITANS[k].name).join(', ')}.` : 'Beat Atlas at the end of level 1 to win his chest.';
+  const next = LEVELS.find((l) => !titans.includes(l.boss)), won = titans.length ? `Opened: ${titans.map((k) => TITANS[k].name).join(', ')}. ` : '';
+  $('titanNote').textContent = waiting ? o.free.why || 'Won in battle and waiting for you. Each card also counts towards the guarantees above.' : `${won}${next ? `Beat ${TITANS[next.boss].name} at the end of level ${next.id} to win his chest.` : 'More Titans will come.'}`;
   $('uniCount').textContent = c.universal; $('uniText').textContent = `Every card you open gives ${UNIVERSAL.perCard}. Swap ${UNIVERSAL.price.rare} for a Rare card or ${UNIVERSAL.price.epic} for an Epic card of a locked god you choose below.`;
   $('uniNote').textContent = o.free.why ? 'You can swap between waves.' : 'Legendary gods only come from boxes and chests. A god\'s own fragments are separate and cannot be swapped.';
   $('gods').replaceChildren(...RARITIES.map((r) => el('section', {}, el('h2', { textContent: cap(r) }), el('div', { className: 'grid' }, ...KINDS.filter((k) => TOWERS[k].rarity === r).map((k) => card(k, c, o.free.why))))));

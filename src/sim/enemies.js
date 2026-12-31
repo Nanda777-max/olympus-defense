@@ -9,14 +9,15 @@ const solid = (game, r, c) => { const s = game.structs.get(key(r, c)); return s 
 
 // An enemy stands on square (r, c) or is walking from it to `to`.
 export function spawn(game, type, [r, c] = game.grid.gate, extra = {}) {
-  const D = ENEMIES[type], e = { id: game.uid++, type, r, c, x: c, z: r, to: null, trail: [], hp: D.hp, max: D.hp, cd: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, melt: false, markT: 0, sunT: 0, moonT: 0, stun: 0, left: 0, coins: D.coins, phase: 1, dead: false, pace: 0.95 + game.rand() * 0.1, lane: game.rand() - 0.5, ...extra };
+  const D = ENEMIES[type], e = { id: game.uid++, type, r, c, x: c, z: r, to: null, trail: [], hp: D.hp, max: D.hp, cd: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, melt: false, markT: 0, sunT: 0, moonT: 0, stun: 0, left: 0, coins: D.coins, bag: 0, phase: 1, dead: false, pace: 0.95 + game.rand() * 0.1, lane: game.rand() - 0.5, ...extra };
+  if (!D.boss) e.hp = e.max = Math.round(D.hp * (game.level.tough ?? 1));
   if (D.boss) { e.pace = 1; e.lane = 0; e.called = 0; e.slamT = D.slamEvery; e.warnT = 0; }
   e.left = wayOf(game, e).dist(r, c); game.enemies.push(e); game.emit(D.boss ? 'bossArrives' : 'spawn', { id: e.id }); return e;
 }
 export const speedOf = (e) => { const D = ENEMIES[e.type]; return D.speed * e.pace * (e.slowT > 0 ? 1 - e.slow : 1) * (D.boss && e.phase === 3 ? D.rush : 1); };
 
 export function pushBack(game, e, squares) { // back along the squares it came from
-  for (let i = 0; i < squares && e.trail.length; i++) { const [r, c] = e.trail.at(-1); if (solid(game, r, c)) break; e.trail.pop(); e.r = r; e.c = c; }
+  for (let i = 0; i < squares && e.trail.length; i++) { const [r, c] = e.trail.at(-1); if (!ENEMIES[e.type].fly && solid(game, r, c)) break; e.trail.pop(); e.r = r; e.c = c; }
   e.x = e.c; e.z = e.r; e.to = null; e.left = wayOf(game, e).dist(e.r, e.c);
 }
 function wayOf(game, e) {
@@ -24,14 +25,17 @@ function wayOf(game, e) {
   const open = game.field('open'); return open.dist(e.r, e.c) < Infinity ? open : game.field('breach');
 }
 function strike(game, e, hit) { if (e.cd > 0) return; const D = ENEMIES[e.type]; e.cd = D.cd; e.swing = game.tick; hit(D.dmg); }
+function steal(game, e, D) { // she carries the coins until she is shot down
+  const n = Math.min(D.steal, D.bag - e.bag, Math.floor(game.coins)); if (n <= 0) return; e.bag += n; game.coins -= n; game.emit('stolen', { id: e.id, coins: n });
+}
 
 function walk(game, e, D) {
   let reach = speedOf(e) * DT;
   for (let guard = 0; reach > 1e-9 && guard < 4; guard++) {
     if (!e.to) { const way = wayOf(game, e); e.to = way.next(e.r, e.c); e.left = way.dist(e.r, e.c); if (!e.to) return; }
     const [r, c] = e.to;
-    if (game.grid.isOlympus(r, c)) return strike(game, e, (dmg) => hurtOlympus(game, dmg));
-    const block = solid(game, r, c), centred = Math.abs(e.x - e.c) + Math.abs(e.z - e.r) < 1e-6;
+    if (game.grid.isOlympus(r, c)) return strike(game, e, (dmg) => { hurtOlympus(game, dmg); if (D.steal) steal(game, e, D); });
+    const block = D.fly ? null : solid(game, r, c), centred = Math.abs(e.x - e.c) + Math.abs(e.z - e.r) < 1e-6;
     if (block) {
       if (D.path === 'open' && !(r === e.r && c === e.c)) { // it may have closed after the choice was made: look again
         const way = wayOf(game, e), n = way.next(e.r, e.c); if (n && (n[0] !== r || n[1] !== c)) { e.to = centred ? n : [e.r, e.c]; continue; }

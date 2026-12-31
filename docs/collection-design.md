@@ -100,6 +100,7 @@ A god's fragments are spent when a win saves the base. After a loss they come ba
 - **Only coins earned in the level can buy boxes.** Kills, wave bonuses and early starts count. The starting coins do not. Without this, a player could start, buy boxes, leave, and repeat for ever.
 - **Each level sells 3 boxes, ever.** Losing, leaving, restarting, reloading and replaying never refill it. The next level has its own three. The count is in the save. Free boxes, Titan Chests and boxes from the treasury are separate. Without this limit, a new player could lose on purpose and collect 6 boxes in 75 seconds.
 - **Boxes can be bought between waves**, and the new tower can be placed straight away. The countdown waits while the box screen is open.
+- **With the saved base, boxes can be bought until that level is won.**
 - **Earned coins left after a win go to a treasury** that only buys boxes. They do not come into the next level, which would make it too easy.
 - **The first win on a level gives one free box**, and the first win over a Titan gives the Titan Chest. Later wins pay coins only, so the easiest level cannot be farmed for boxes.
 - **A replay with the saved base pays a set 20 coins (ours).** A finished base wins by itself in under a minute, so its full coins would fill the collection in one evening.
@@ -129,8 +130,10 @@ A win leaves about 40 to 50 coins, so a treasury box takes about two wins. The p
 | Zeus, Poseidon, Hades | 45 | 61 | 130 |
 | All twelve | 125 | 136 | 198 |
 
-With one level this is slow, because only new levels and Titans give free boxes. Judge it again when level 2 exists.
+Collecting is slow, because only new levels and Titans give free boxes. There are two levels now. Judge the pace again after level 2 has been played by hand.
 
 ## Fairness
 
 Level 1 must be winnable with Common towers only, so luck never blocks anyone. An automatic test checks this. On level 1, three good layouts with only the Archer Post won 120 games of 120. Careless layouts mostly lose, so a beginner will need a few tries. Every new level needs the same check.
+
+On level 2, a scripted player with only Common gods won 5 runs of 5. In a check of 137 bases with 16 random plans each, 59% of the bases with only Common gods had a winning plan.

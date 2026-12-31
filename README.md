@@ -4,7 +4,7 @@ An isometric 3D tower defence game for the browser. Build mazes and god towers t
 
 **[Play it in your browser](https://nanda777-max.github.io/olympus-defense/)**
 
-This is the first playable demo: one full level with placeholder shapes. The final look comes later.
+This is an early demo: two full levels with placeholder shapes. The final look comes later.
 
 ## Run it on your computer
 
@@ -20,8 +20,9 @@ Then open http://localhost:5240.
 2. The dotted line is where enemies will walk. Walls and towers bend it.
 3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.
 4. Click a building to upgrade, repair, move, sell or rebuild it. Moving is free, and selling returns half. Both only work between waves. Repairs are instant between waves and take up to 8 seconds during one. Click the temple to strengthen Olympus.
-5. Beat Atlas in wave 4. If Olympus reaches 0 health, the level is lost.
-6. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy up to three boxes between waves, and a new tower can be placed at once.
+5. Beat Atlas in wave 4 of level 1. If Olympus reaches 0 health, the level is lost.
+6. The menu shows both levels. Level 2 opens after your first win on level 1 and is played with your saved base. A second gate in the south opens in wave 2, harpies fly over the maze, and you must beat Iapetus in wave 5.
+7. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy up to three boxes between waves, and a new tower can be placed at once.
 
 | Key | Action |
 | --- | --- |
@@ -35,16 +36,18 @@ Then open http://localhost:5240.
 ### Good to know
 
 - You can close every route. Enemies then break through a wall.
-- Siege rams and Atlas ignore the maze and walk straight at Olympus.
+- Siege rams and Atlas ignore the maze and walk straight at Olympus. Iapetus walks the maze, and harpies fly over it.
+- Iapetus throws a spear through everything in a line, and his son Menoetius protects him.
+- Harpies steal coins until you shoot them. Ares cannot hit them.
 - Upgrades to levels 3 and 4 need fragments, which come from duplicate cards. They are used up when you win and come back when you lose.
 - Walls can only be built between waves. A tower built during a wave takes 6 seconds, and may not stand on the enemy route.
 - Poseidon and Zeus work well together. So do Athena and Ares, and Artemis and Apollo.
-- Winning saves your base. If you already had a base, you choose which one to keep. Coins you earned and did not spend go to a treasury that buys boxes. Your first win on a level gives a reward box, and the first win over a Titan gives a Titan Chest with three cards. Each level sells three boxes, and losing or replaying never refills them. Every card also gives 2 Universal Fragments, which swap for a card of a locked Rare or Epic god you choose. Later wins pay coins only, and a replay with your saved base pays 20. You can play again with it, or from an empty field.
+- Winning saves your base. A saved base grows once in each level. A later win with it pays 20 coins and adds nothing you bought to it, but you can save the new layout, and anything you sold comes back. After a win from an empty field, you choose which base to keep. Coins you earned and did not spend go to a treasury that buys boxes. Your first win on a level gives a reward box, and the first win over a Titan gives a Titan Chest with three cards. Each level sells three boxes, and losing or replaying never refills them. With your saved base you can buy them until that level is won. Every card also gives 2 Universal Fragments, which swap for a card of a locked Rare or Epic god you choose. Later wins pay coins only. You can play level 1 again with your saved base, or from an empty field.
 - Progress is saved in this browser only.
 
 ## Change the numbers
 
-Everything that affects balance is in `src/data/`: towers, enemies, prices, the level, events, synergies and box odds.
+Everything that affects balance is in `src/data/`: towers, enemies, prices, the levels, events, synergies and box odds.
 
     npm test                              # rules, balance, saving, touch handling
     npm run balance                       # how the scripted players do

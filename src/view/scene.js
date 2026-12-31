@@ -6,6 +6,9 @@ import { ENEMIES } from '../data/enemies.js';
 import { TOWERS } from '../data/towers.js';
 import { key } from '../sim/grid.js';
 
+// How high above the ground the health bar, the burning flame and the shots meet each kind of enemy.
+const HEIGHT = { heavy: { bar: 1.6, fire: 1.4, wide: 0.8 }, menoetius: { bar: 2.15, fire: 1.7, wide: 0.8 }, atlas: { fire: 2 }, iapetus: { fire: 2 }, harpy: { bar: 2.2, fire: 1.95 } };
+const LOW = { bar: 1.1, fire: 0.9, wide: 0.5 }, FLY = 1.3, DOTS = 700;
 const UP = new THREE.Vector3(0, 1, 0), SKY = '#bfe0e6', STORM = '#6f7f95';
 const plain = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
 export class View {
@@ -16,17 +19,18 @@ export class View {
     this.scene.add(this.hemi = new THREE.HemisphereLight('#ffffff', '#b9a98f', 1.9)); const sun = this.sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(2, 18, 16); sun.target.position.set(10, 0, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.normalBias = 0.04; this.scene.add(sun, sun.target);
     this.world = new THREE.Group(); this.scene.add(this.world); this.fx = new Effects(this.scene); this.ray = new THREE.Raycaster(); this.floor = new THREE.Plane(UP, 0);
     this.dir = new THREE.Vector3(); this.right = new THREE.Vector3(); this.structs = new Map(); this.foes = new Map(); this.ghosts = new Map(); this.bars = []; this.barGeo = new THREE.PlaneGeometry(1, 1);
-    this.dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), plain('#ffffff', 0.85), 260); this.dot.frustumCulled = false; this.scene.add(this.dot);
+    this.dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), plain('#ffffff', 0.85), DOTS); this.dot.frustumCulled = false; for (let i = 0; i < DOTS; i++) this.dot.setColorAt(i, new THREE.Color('#ffffff')); this.dot.count = 0; this.scene.add(this.dot);
     this.fire = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.4, 6), new THREE.MeshBasicMaterial({ color: '#ff8a2a' }), 80); this.fire.frustumCulled = false; this.fire.count = 0; this.scene.add(this.fire);
     this.mark = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2), plain('#ffffff', 0.55)); this.mark.position.y = 0.05; this.mark.visible = false;
     this.reach = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72).rotateX(-Math.PI / 2), plain('#ffffff', 0.9)); this.reach.position.y = 0.07; this.reach.visible = false; this.scene.add(this.mark, this.reach); this.still = matchMedia('(prefers-reduced-motion: reduce)');
   }
   start(game) { // build the ground for a new level
-    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = ''; this.shake = 0;
+    this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = null; this.shown = null; this.shake = 0;
     const { rows, cols, map } = game.grid; this.rows = rows; this.cols = cols; const base = new THREE.Mesh(new THREE.BoxGeometry(cols + 1.2, 1.4, rows + 1.2), mat('#b9a27d')); base.position.set((cols - 1) / 2, -0.75, (rows - 1) / 2); base.receiveShadow = true; this.world.add(base);
     const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.97, 0.1, 0.97), new THREE.MeshLambertMaterial(), rows * cols), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) { m.setPosition(x, -0.05, r); tiles.setMatrixAt(i, m); tiles.setColorAt(i++, c.set((r + x) % 2 ? '#a9c388' : '#9fba7f')); if (map[r][x] === '#') { const k = rock(r * 7 + x); k.position.set(x, 0, r); this.world.add(k); } }
-    tiles.receiveShadow = true; this.world.add(tiles); const g = gate(); g.position.set(game.grid.gate[1] - 0.7, 0, game.grid.gate[0]); this.world.add(g);
+    tiles.receiveShadow = true; this.world.add(tiles); 
+    this.doors = game.grid.gates.map((at, i) => { const g = gate(); if (i) { g.rotation.y = Math.PI / 2; g.position.set(at[1], 0, at[0] + 0.7); } else g.position.set(at[1] - 0.7, 0, at[0]); this.world.add(g); return { at, door: g.getObjectByName('door') }; }); // The first gate is on the west edge and the second on the south edge.
     this.temple = temple(); this.temple.position.set(game.grid.centre.c, 0, game.grid.centre.r); this.world.add(this.temple); this.recentre();
   }
 
@@ -51,18 +55,20 @@ export class View {
   screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.cam); return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }; }
 
   // ---------------------------------------------------------------- hints on the ground
-  ghost(kind, r, c, { ok, route, sealed }) {
+  ghost(kind, r, c, { ok, sealed, routes = [] }) {
     const id = `${kind}${r},${c}${ok}`; if (id !== this.ghostId) { this.clearGhost(); this.ghostId = id; const g = this.ghostModel = structure(kind); const m = new THREE.MeshBasicMaterial({ color: ok ? '#ffffff' : '#ff5a4a', transparent: true, opacity: 0.5 }); g.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; } }); g.position.set(c, 0, r); this.scene.add(g); }
     this.mark.visible = true; this.mark.material.color.set(ok ? (sealed ? '#ffb02e' : '#ffffff') : '#ff4b38'); this.mark.position.set(c, 0.05, r); if (kind !== 'wall') this.circle(r, c, TOWERS[kind].range); else this.reach.visible = false;
-    this.planned = ok ? { route, sealed } : null;
+    this.planned = ok ? { routes } : null;
   }
   clearGhost() { this.ghostModel?.removeFromParent(); this.ghostModel = null; this.ghostId = ''; this.planned = null; this.mark.visible = this.reach.visible = false; }
   circle(r, c, range) { this.reach.visible = true; this.reach.position.set(c, 0.07, r); this.reach.scale.setScalar(range); }
   select(s, range) { this.clearGhost(); if (!s) return; this.mark.visible = true; this.mark.material.color.set('#ffe27a'); this.mark.position.set(s.c, 0.05, s.r); if (range) this.circle(s.r, s.c, range); }
   drawRoute(game) {
-    const show = this.planned ?? (this.shown?.v === game.version && !game.dirty ? this.shown.way : null) ?? (() => { const way = game.route(); this.shown = { v: game.version, way }; return way; })(), k = show.route.join() + show.sealed; if (k === this.routeKey) return; this.routeKey = k;
-    const m = new THREE.Matrix4(); let n = 0; for (let i = 1; i < show.route.length; i++) for (const t of [0.25, 0.75]) { const [a, b] = [show.route[i - 1], show.route[i]]; if (game.grid.isOlympus(...b) && t > 0.5) continue; m.setPosition(a[1] + (b[1] - a[1]) * t, 0.04, a[0] + (b[0] - a[0]) * t); this.dot.setMatrixAt(n++, m); }
-    this.dot.count = n; this.dot.instanceMatrix.needsUpdate = true; this.dot.material.color.set(show.sealed ? '#ff4b38' : '#fff7dd');
+    const open = game.gates.length, show = this.planned ?? (this.shown && this.shown.v === game.version && this.shown.open === open && !game.dirty ? this.shown.way : null) ?? (() => { const way = game.route(); this.shown = { v: game.version, open, way }; return way; })(), k = show.routes.map((w) => w.route?.join() + w.sealed).join('|'); if (k === this.routeKey) return; this.routeKey = k;
+    const dots = new Map(); // Routes share squares, so each spot gets one dot, and a sealed route wins the colour.
+    for (const { route, sealed } of show.routes) for (let i = 1; i < (route?.length ?? 0); i++) for (const t of [0.25, 0.75]) { const [a, b] = [route[i - 1], route[i]]; if (game.grid.isOlympus(...b) && t > 0.5) continue; const x = a[1] + (b[1] - a[1]) * t, z = a[0] + (b[0] - a[0]) * t, id = `${x},${z}`; dots.set(id, { x, z, sealed: sealed || !!dots.get(id)?.sealed }); }
+    const m = new THREE.Matrix4(), red = new THREE.Color('#ff4b38'), pale = new THREE.Color('#fff7dd'); let n = 0; for (const d of dots.values()) { if (n >= DOTS) break; m.setPosition(d.x, 0.04, d.z); this.dot.setMatrixAt(n, m); this.dot.setColorAt(n++, d.sealed ? red : pale); }
+    this.dot.count = n; this.dot.instanceMatrix.needsUpdate = true; this.dot.instanceColor.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- every frame
@@ -74,15 +80,22 @@ export class View {
       v.pop = Math.min(1, v.pop + dt * 5); const grow = s.building > 0 ? 0.35 + 0.5 * (1 - s.building / 6) : 0.6 + 0.4 * v.pop; v.g.scale.set(1, grow, 1); v.g.rotation.z = s.stun > 0 ? Math.sin(game.tick * 0.9) * 0.05 : 0;
     }
     for (const [id, v] of this.structs) if (!seen.has(id)) { v.g.removeFromParent(); this.structs.delete(id); }
+    const openGates = game.gates; for (const d of this.doors) d.door.visible = !openGates.includes(d.at);
     const alive = new Set();
     for (const e of game.enemies) {
-      alive.add(e.id); let v = this.foes.get(e.id); const tx = e.x + e.lane * 0.3, tz = e.z + e.lane * 0.3; if (!v) { v = { g: enemy(e.type), turn: 0 }; v.g.position.set(tx, 0, tz); this.world.add(v.g); this.foes.set(e.id, v); }
+      alive.add(e.id); let v = this.foes.get(e.id); const tx = e.x + e.lane * 0.3, tz = e.z + e.lane * 0.3; if (!v) { v = { g: enemy(e.type), type: e.type, turn: 0 }; v.g.position.set(tx, 0, tz); this.world.add(v.g); this.foes.set(e.id, v); }
       const p = v.g.position, dx = tx - p.x, dz = tz - p.z; p.x += dx * ease; p.z += dz * ease; let face = null; if (Math.hypot(dx, dz) > 0.01) face = Math.atan2(-dz, dx); else if (e.to) face = Math.atan2(-(e.to[0] - e.r), e.to[1] - e.c);
+      if (e.type === 'iapetus' && e.warnT > 0 && e.aim) face = Math.atan2(-e.aim.dz, e.aim.dx);
       if (face !== null) { const d = Math.atan2(Math.sin(face - v.turn), Math.cos(face - v.turn)); v.turn += d * ease; } v.g.rotation.y = v.turn;
       const swing = Math.max(0, 1 - (game.tick - (e.swing ?? -99)) / 8); v.g.body.position.set(swing * 0.18, this.still.matches ? 0 : Math.abs(Math.sin((game.tick + e.id * 9) * 0.25)) * 0.06, 0); v.g.body.rotation.z = -swing * 0.25; if (e.type === 'atlas') { const sky = v.g.body.getObjectByName('sky'); if (e.phase === 3 && sky.visible) { sky.visible = false; this.fx.burst(p.x, p.z, 3, '#4f7fd1', 0.8); } v.g.body.position.y += e.warnT > 0 ? (1.5 - e.warnT) * 0.25 : 0; this.fx.fill(1 - e.warnT / ENEMIES.atlas.slamWarn); }
+      if (ENEMIES[e.type].fly) { const calm = this.still.matches, beat = game.tick + e.id * 9; p.y = FLY + (calm ? 0 : Math.sin(beat * 0.12) * 0.1); v.g.body.position.y = 0; v.g.body.scale.z = calm ? 1 : 1 + Math.sin(beat * 0.6) * 0.3; }
+      if (e.type === 'iapetus') { // He draws the spear back while he aims, and it is gone for a moment after the throw.
+        const spear = v.g.body.getObjectByName('spear'), pull = e.warnT > 0 ? 1 - e.warnT / ENEMIES.iapetus.slamWarn : 0; if (v.aiming && !(e.warnT > 0)) v.away = 0.6; else v.away = Math.max(0, (v.away ?? 0) - dt); v.aiming = e.warnT > 0;
+        spear.visible = !(v.away > 0); spear.position.x = spear.userData.x - pull * 0.8; v.g.body.rotation.z += pull * 0.18; if (e.warnT > 0) this.fx.fillStrip(pull);
+      }
     }
     for (const [id, v] of this.foes) if (!alive.has(id)) { v.g.removeFromParent(); this.foes.delete(id); }
-    let n = 0; const m = new THREE.Matrix4(); for (const e of game.enemies) if (e.burnT > 0 && n < 80) { const p = this.foes.get(e.id).g.position; m.makeScale(1, 0.8 + 0.4 * Math.abs(Math.sin(game.tick * 0.5 + e.id)), 1).setPosition(p.x, e.type === 'heavy' ? 1.4 : e.type === 'atlas' ? 2 : 0.9, p.z); this.fire.setMatrixAt(n++, m); } this.fire.count = n; this.fire.instanceMatrix.needsUpdate = true;
+    let n = 0; const m = new THREE.Matrix4(); for (const e of game.enemies) if (e.burnT > 0 && n < 80) { const p = this.foes.get(e.id).g.position; m.makeScale(1, 0.8 + 0.4 * Math.abs(Math.sin(game.tick * 0.5 + e.id)), 1).setPosition(p.x, HEIGHT[e.type]?.fire ?? LOW.fire, p.z); this.fire.setMatrixAt(n++, m); } this.fire.count = n; this.fire.instanceMatrix.needsUpdate = true;
     const up = new Set(); for (const s of game.shades) { up.add(s.id); let g = this.ghosts.get(s.id); if (!g) { g = shade(); g.position.set(s.x, 0, s.z); this.world.add(g); this.ghosts.set(s.id, g); } const dx = s.x - g.position.x, dz = s.z - g.position.z; if (Math.hypot(dx, dz) > 0.01) g.rotation.y = Math.atan2(-dz, dx); g.position.x += dx * ease; g.position.z += dz * ease; g.position.y = 0.12 + Math.sin(game.tick * 0.15 + s.id) * 0.06; }
     for (const [id, g] of this.ghosts) if (!up.has(id)) { g.removeFromParent(); this.ghosts.delete(id); }
     this.drawBars(game); this.drawRoute(game); this.fx.step(dt);
@@ -94,7 +107,7 @@ export class View {
   drawBars(game) {
     let n = 0; const show = (x, y, z, w, share, color) => { const b = this.bar(n++); b.g.position.set(x, y, z); b.g.quaternion.copy(this.cam.quaternion); b.back.scale.set(w + 0.06, 0.15, 1); b.fill.scale.set(Math.max(0.001, w * share), 0.09, 1); b.fill.position.x = -(w * (1 - share)) / 2; b.fill.material.color.set(color); };
     for (const s of game.structs.values()) { if (s.rubble) continue; const top = s.kind === 'wall' ? 1.35 : 2.6; if (s.building > 0) show(s.c, top, s.r, 0.8, 1 - s.building / 6, '#f2b632'); else if (s.hp < s.max - 0.5) show(s.c, top, s.r, 0.8, s.hp / s.max, s.hp < s.max / 3 ? '#ff4b38' : '#59c14a'); }
-    for (const e of game.enemies) { if (e.hp >= e.max || e.type === 'atlas') continue; const p = this.foes.get(e.id)?.g.position; if (p) show(p.x, e.type === 'heavy' ? 1.6 : 1.1, p.z, e.type === 'heavy' ? 0.8 : 0.5, e.hp / e.max, e.markT > 0 ? '#e9f04a' : e.slowT > 0 ? '#3fb4e8' : '#ff6a4a'); }
+    for (const e of game.enemies) { if (e.hp >= e.max || ENEMIES[e.type].boss) continue; const p = this.foes.get(e.id)?.g.position, h = HEIGHT[e.type] ?? LOW; if (p) show(p.x, h.bar, p.z, h.wide ?? LOW.wide, e.hp / e.max, e.markT > 0 ? '#e9f04a' : e.slowT > 0 ? '#3fb4e8' : '#ff6a4a'); }
     for (let i = n; i < this.bars.length; i++) this.bars[i].g.visible = false;
   }
   icons(kinds, size = 144) { // small pictures of the buildings for buttons and cards
@@ -103,7 +116,10 @@ export class View {
     for (const k of kinds) { const g = structure(k); if (k === 'wall') g.scale.setScalar(1.15); scene.add(g); this.r.render(scene, cam); out[k] = this.r.domElement.toDataURL(); scene.remove(g); } this.resize(); return out;
   }
   event(e) {
-    if (e.type === 'shot') this.fx.shot(e); else if (e.type === 'kill') this.fx.burst(e.x, e.z, ENEMIES[e.enemy].big ? 1 : 0.5, '#f2b632'); else if (e.type === 'wallBroken' || e.type === 'towerDown') this.fx.burst(e.c, e.r, 1, '#8b8078', 0.6);
+    if (e.type === 'shot') { for (const t of e.to) { const v = this.foes.get(t.id); if (v && ENEMIES[v.type].fly) t.y = v.g.position.y + 0.35; } this.fx.shot(e); }
+    else if (e.type === 'kill') { if (ENEMIES[e.enemy].boss) { this.fx.unwarn(); this.fx.unstrip(); } this.fx.burst(e.x, e.z, ENEMIES[e.enemy].big ? 1 : 0.5, '#f2b632'); }
+    else if (e.type === 'spearWarning') this.fx.warnStrip(e); else if (e.type === 'spear') { this.fx.unstrip(); this.fx.spear(e); this.shake = 0.25; }
+    else if (e.type === 'stolen') { const p = this.foes.get(e.id)?.g.position; if (p) this.fx.burst(p.x, p.z, 0.6, '#f2b632', 0.4, p.y + 0.3); } else if (e.type === 'wallBroken' || e.type === 'towerDown') this.fx.burst(e.c, e.r, 1, '#8b8078', 0.6);
     else if (e.type === 'slamWarning') this.fx.warn(e); else if (e.type === 'slamOff') this.fx.unwarn(); else if (e.type === 'slam') { this.fx.unwarn(); this.fx.burst(e.x, e.z, e.r, '#ff4b38', 0.5); this.shake = 0.35; }
     else if (e.type === 'lucky') this.fx.burst(e.x, e.z, 0.8, '#4fae6b', 0.4); else if (e.type === 'shade') this.fx.burst(e.x, e.z, 0.7, '#7de0b0', 0.5);
     else if (e.type === 'push') this.fx.burst(e.x, e.z, 1.8, '#d6f3ff', 0.6); else if (e.type === 'shield') this.fx.burst(e.c, e.r, 0.8, '#ffffff', 0.4); else if (e.type === 'built' || e.type === 'upgraded' && !e.base) this.fx.burst(e.c, e.r, 0.9, '#ffffff', 0.35);

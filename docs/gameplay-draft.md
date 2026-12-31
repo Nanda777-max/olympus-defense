@@ -1,6 +1,6 @@
 # Olympus Defense: gameplay draft
 
-Status: approved on 31 December 2026, with Three.js and the base carrying over between levels. Level 1 is built.
+Status: approved on 31 December 2026, with Three.js and the base carrying over between levels. Levels 1 and 2 are built.
 
 All numbers are starting guesses. The live values are in `src/data/`, and changes from this draft are listed in `docs/status.md`.
 
@@ -28,7 +28,7 @@ Everything else here is a proposal.
 
 ## 2. The battlefield
 
-A grid of 20 by 13 squares. The gate is on the left and Olympus is on the right, in the same place in every level. Rocks block both walls and towers.
+A grid of 20 by 13 squares. The gate is on the left and Olympus is on the right, in the same place in every level. Level 2 adds a second gate in the south. Rocks block both walls and towers.
 
 ```
 G gate   O Olympus   # rock   * enemy route
@@ -223,7 +223,7 @@ Speed is squares per second.
 | Order | Boss | What makes the fight different |
 |---|---|---|
 | 1 | **Atlas** | Carries the sky. Slams break walls and stun towers |
-| 2 | **Iapetus** | Calls his sons to fight beside him |
+| 2 | **Iapetus** | Throws his spear in a line, and his son Menoetius protects him |
 | 3 | **Hyperion** | Three phases: Sun burns, Moon hides him, Dawn heals him |
 | 4 | **Cronus** | Swallows your towers. Hurt him enough and he gives them back |
 | Final | **Typhon** | Storm monster. Steals Zeus's lightning until you win it back |
@@ -246,13 +246,11 @@ Replaced by `docs/collection-design.md`: cards, boxes, odds, guarantees, fragmen
 
 ## 10. Your base carries over
 
-Every level uses the same battlefield, so **your Olympus stays built from one level to the next**. After a win, your walls, towers and upgrades are saved and repaired, ruins included. A win from an empty field asks before it replaces an older base. In the next preparation phase you can move things around. If you lose, you go back to how the base was when the level began.
+Every level uses the same battlefield, so **your Olympus stays built from one level to the next**. After a win, your walls, towers and upgrades are saved and repaired, ruins included. A saved base grows once in each level. This is tracked for each base, so a new base saved later from an empty field on level 1 may also grow once in level 2. A later win with the saved base pays 20 coins, sells no boxes and adds nothing bought to the base. The win screen can save just the layout, and anything sold comes back. A win from an empty field asks before it replaces an older base. In the next preparation phase you can move things around. If you lose, you go back to how the base was when the level began.
 
 **Moving is free**, between waves and between levels. An earlier version charged 25% of what was spent. Repairs after a win are free too.
 
 This gives "I'm on level 5 and you're on level 2" a real meaning: the level 5 base has more in it. It is also the base you would bring to multiplayer.
-
-The demo has one level, so it only needs to save the layout. The full carry-over comes with level 2.
 
 ## 11. Multiplayer direction (not in the demo)
 

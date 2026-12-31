@@ -14,12 +14,12 @@ class Heap { // smallest cost first
 
 export class Grid {
   constructor(map) {
-    this.map = map; this.rows = map.length; this.cols = map[0].length; this.olympus = [];
+    this.map = map; this.rows = map.length; this.cols = map[0].length; this.olympus = []; this.gates = []; // west first, then south
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
-      if (map[r][c] === 'G') this.gate = [r, c];
+      if (map[r][c] === 'G') this.gates.unshift([r, c]); if (map[r][c] === 'H') this.gates.push([r, c]);
       if (map[r][c] === 'O') this.olympus.push([r, c]);
     }
-    const n = this.olympus.length;
+    this.gate = this.gates[0]; const n = this.olympus.length;
     this.centre = { r: this.olympus.reduce((a, o) => a + o[0], 0) / n, c: this.olympus.reduce((a, o) => a + o[1], 0) / n };
   }
   at(r, c) { return this.map[r]?.[c]; }
@@ -53,8 +53,8 @@ export class Grid {
     return { dist: (r, c) => dist[r * cols + c] ?? Infinity, next: (r, c) => next[r * cols + c] };
   }
 
-  route(mode, structs, field = this.field(mode, structs)) {
-    let at = this.gate; const way = [at];
+  route(mode, structs, field = this.field(mode, structs), from = this.gate) {
+    let at = from; const way = [at];
     while (!this.isOlympus(...at)) { at = field.next(...at); if (!at) return null; way.push(at); }
     return way;
   }
