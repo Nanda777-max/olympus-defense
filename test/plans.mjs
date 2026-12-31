@@ -1,0 +1,34 @@
+// Scripted players. Each works through a shopping list in order and never starts a wave early.
+import { Game, DT } from '../src/sim/game.js';
+import { LEVEL1 } from '../src/data/level1.js';
+import { Grid } from '../src/sim/grid.js';
+import { FRAGS } from './helpers.mjs';
+
+const grid = new Grid(LEVEL1.map);
+const wall = (c, gap) => { const out = []; for (let r = 0; r < 13; r++) if (r !== gap && grid.free(r, c)) out.push({ type: 'build', kind: 'wall', r, c }); return out; };
+const t = (kind, r, c) => ({ type: 'build', kind, r, c }), up = (r, c) => ({ type: 'upgrade', r, c }), base = { type: 'upgradeBase' };
+
+export const PLANS = {
+  nothing: [],
+  wallsOnly: [...wall(5, 12), ...wall(9, 0), ...wall(12, 12), ...wall(15, 0)].slice(0, 40),
+  careless: [t('archer', 5, 2), t('archer', 7, 2), t('archer', 2, 9), t('archer', 9, 3), t('archer', 11, 8), t('archer', 1, 14), t('archer', 5, 6), t('archer', 7, 10), t('archer', 5, 12), t('archer', 7, 14), t('archer', 5, 15), t('archer', 8, 4), t('archer', 3, 4)],
+  archers: [t('archer', 5, 15), t('archer', 7, 15), t('archer', 5, 13), t('archer', 7, 13), t('archer', 5, 14), t('archer', 7, 14), t('archer', 4, 15), t('archer', 8, 15), t('archer', 4, 13), t('archer', 8, 13), t('archer', 5, 11), t('archer', 7, 11), ...[[5, 15], [7, 15], [5, 13], [7, 13]].map((p) => up(...p))],
+  open: [t('zeus', 5, 14), t('ares', 7, 15), t('ares', 5, 15), t('poseidon', 7, 14), up(5, 14), up(7, 15), t('archer', 5, 12), t('athena', 4, 15), up(5, 15), up(5, 14), up(7, 15)],
+  openMix: [t('archer', 5, 15), t('archer', 7, 15), t('zeus', 5, 14), t('ares', 7, 14), t('poseidon', 7, 13), t('ares', 5, 13), up(5, 14), up(7, 14), up(5, 13), t('athena', 4, 14), up(5, 14)],
+  maze1: [t('zeus', 5, 14), ...wall(12, 0), t('ares', 5, 15), t('poseidon', 7, 14), t('ares', 7, 15), up(5, 14), up(5, 15), up(7, 15), up(7, 14), up(5, 14)],
+  // the next two were found by test/search.mjs
+  maze2: [t('zeus', 4, 8), t('ares', 5, 15), t('poseidon', 8, 15), ...wall(11, 0), ...wall(14, 12), t('ares', 7, 13), up(5, 15), t('archer', 7, 8), up(7, 13), t('archer', 9, 8), t('athena', 7, 7), up(7, 13), up(8, 15), up(5, 15), up(7, 13)],
+  maze3: [...wall(9, 0), ...wall(12, 12), t('poseidon', 7, 13), t('ares', 5, 10), ...wall(15, 0), t('archer', 5, 13), t('zeus', 4, 13), t('ares', 8, 10), up(5, 10), t('ares', 5, 14), up(5, 10), t('archer', 9, 7), up(5, 13), up(5, 13), up(5, 13), up(5, 13)],
+};
+
+export function play(plan, { seed = 1, coins = LEVEL1.coins, trace } = {}) {
+  const g = new Game({ level: { ...LEVEL1, coins }, seed, fragments: { ...FRAGS } }), list = plan.slice(); let started = false, wasBreak = false;
+  const shop = () => { while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
+  const mend = () => { for (const s of [...g.structs.values()]) { if (s.rubble) g.command({ type: 'rebuild', r: s.r, c: s.c }); else if (s.hp < s.max / 2) g.command({ type: 'repair', r: s.r, c: s.c }); } };
+  while (!g.over && g.tick < 900 / DT) {
+    if (g.tick % 15 === 0) { if (g.phase === 'break' && !wasBreak) { mend(); trace?.(g); } wasBreak = g.phase === 'break'; shop(); }
+    if (!started) { started = true; g.command({ type: 'startWave' }); }
+    g.step(); g.events.length = 0;
+  }
+  return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0 };
+}

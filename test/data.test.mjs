@@ -13,7 +13,7 @@ test('data matches the approved draft', () => {
     ['archer', 50, 150, 9, 1.0, 4], ['athena', 100, 300, 8, 1.5, 2.5], ['ares', 130, 260, 55, 1.3, 2.5],
     ['poseidon', 110, 200, 16, 1.4, 3.5], ['zeus', 160, 180, 40, 1.8, 4.5]]);
   assert.deepEqual(['infantry', 'fast', 'heavy', 'siege', 'atlas'].map((k) => [ENEMIES[k].hp, ENEMIES[k].speed, ENEMIES[k].dmg, ENEMIES[k].coins]),
-    [[60, 1.6, 6, 5], [35, 2.8, 4, 5], [220, 0.9, 16, 14], [160, 1.1, 30, 12], [3000, 0.6, 60, 0]]);
+    [[60, 1.6, 6, 5], [35, 2.8, 4, 5], [220, 0.9, 16, 14], [160, 1.1, 30, 12], [2600, 0.6, 60, 0]]);
   const earned = (w) => w.reduce((sum, g) => sum + g.n * ENEMIES[g.type].coins, 0);
   assert.deepEqual(LEVEL1.waves.map(earned), [50, 90, 170, 76]);
   assert.equal(LEVEL1.map.length, 13);

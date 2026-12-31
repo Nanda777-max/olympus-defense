@@ -33,14 +33,14 @@ test('upgrade, repair, sell and rebuild prices', () => {
   g.command({ type: 'upgrade', r: 5, c: 8 });
   assert.equal(z.max, 225); assert.equal(z.hp, 225);
   assert.deepEqual(upgradeCost(z), { coins: 192, fragments: 10 });
-  w.hp = 60; assert.equal(repairCost(w), 2);
+  w.hp = 60; assert.equal(repairCost(w), 1);
   g.command({ type: 'repair', r: 3, c: 3 }); assert.equal(w.hp, 120);
   assert.equal(g.command({ type: 'repair', r: 3, c: 3 }).ok, false);
 });
 test('wall upgrades: 240 health for 10, 400 for 20, then refused', () => {
   const g = rich(); build(g, 'wall', 3, 3); const w = at(g, 3, 3), up = () => g.command({ type: 'upgrade', r: 3, c: 3 });
   up(); assert.equal(w.max, 240); up(); assert.equal(w.max, 400); assert.equal(up().ok, false);
-  assert.equal(g.coins, 9999 - 35);
+  assert.equal(g.coins, 9999 - 33);
 });
 test('level 3 needs 10 fragments and spends them', () => {
   const g = rich(); build(g, 'zeus', 5, 8); const up = () => g.command({ type: 'upgrade', r: 5, c: 8 }); up();

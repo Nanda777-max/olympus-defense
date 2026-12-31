@@ -1,5 +1,5 @@
 // Walls, Olympus and prices.
-export const WALL = { name: 'Wall', cost: 5, hp: [120, 240, 400], upgrade: [10, 20], limit: 40 };
+export const WALL = { name: 'Wall', cost: 3, hp: [120, 240, 400], upgrade: [10, 20], limit: 40 };
 export const OLYMPUS = { hp: [1000, 1300, 1700], upgrade: [120, 220], shoot: { level: 3, dmg: 12, cd: 1, range: 4 } };
 export const PRICES = {
   upgrade: [0.7, 1.2],   // share of the build cost for levels 2 and 3

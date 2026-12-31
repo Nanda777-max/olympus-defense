@@ -7,7 +7,7 @@ export const KEY = 'olympus.v1';
 export const fresh = () => ({ v: 1, collection: { fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: START_BOXES }, base: null, wins: 0, best: 0 });
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
 const isKind = (k) => k === 'wall' || KINDS.includes(k);
-const topSpend = (k) => (k === 'wall' ? 35 : TOWERS[k].cost * 6);
+const topSpend = (k) => (k === 'wall' ? WALL.cost + WALL.upgrade[0] + WALL.upgrade[1] : TOWERS[k].cost * 6);
 
 function goodBase(b) {
   if (!b || !Array.isArray(b.structs) || !OLYMPUS.hp[b.olympus - 1]) return null;
