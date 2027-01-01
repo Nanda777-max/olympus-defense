@@ -60,6 +60,10 @@ export class View {
     this.mark.visible = true; this.mark.material.color.set(ok ? (sealed ? '#ffb02e' : '#ffffff') : '#ff4b38'); this.mark.position.set(c, 0.05, r); if (kind !== 'wall') this.circle(r, c, TOWERS[kind].range); else this.reach.visible = false;
     this.planned = ok ? { routes } : null;
   }
+  row(cells, { sealed, routes }) { // walls about to be built in a row
+    const id = `row${cells.map((p) => `${p.r},${p.c}`).join()}`; if (id !== this.ghostId) { this.clearGhost(); this.ghostId = id; const g = this.ghostModel = new THREE.Group(), m = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6 }); for (const p of cells) { const w = structure('wall'); w.position.set(p.c, 0, p.r); g.add(w); } g.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; } }); this.scene.add(g); }
+    this.ghostModel.traverse((o) => { if (o.isMesh) o.material.color.set(sealed ? '#ffcf7a' : '#ffffff'); }); this.planned = { routes };
+  }
   clearGhost() { this.ghostModel?.removeFromParent(); this.ghostModel = null; this.ghostId = ''; this.planned = null; this.mark.visible = this.reach.visible = false; }
   circle(r, c, range) { this.reach.visible = true; this.reach.position.set(c, 0.07, r); this.reach.scale.setScalar(range); }
   select(s, range) { this.clearGhost(); if (!s) return; this.mark.visible = true; this.mark.material.color.set('#ffe27a'); this.mark.position.set(s.c, 0.05, s.r); if (range) this.circle(s.r, s.c, range); }

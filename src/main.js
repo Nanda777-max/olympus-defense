@@ -2,12 +2,13 @@
 import { Game, DT } from './sim/game.js';
 import { LEVELS } from './data/levels.js';
 import { TOWERS } from './data/towers.js';
+import { WALL } from './data/economy.js';
 import { openBox, buyBox, openChest, swap } from './sim/boxes.js';
 import { rng } from './sim/rng.js';
 import { rangeOf } from './sim/combat.js';
 import { load, store, bankWin, keepBase, keepLayout, entry, startOf, worth, buyInLevel } from './save.js';
 import { View } from './view/scene.js';
-import { listen, letGo } from './ui/input.js';
+import { listen, letGo, lineOf, carry } from './ui/input.js';
 import { news, toast } from './ui/hud.js';
 import { toolsOf, makeBar, drawBar, drawPanel, drawHud, el } from './ui/panels.js';
 import { TITANS } from './data/boxes.js';
@@ -15,7 +16,7 @@ import { setIcons, drawCollection, chestLabel, swapLabel, reveal, revealing, ski
 import { KINDS } from './data/towers.js';
 
 const $ = (id) => document.getElementById(id), disk = (() => { try { return localStorage; } catch { return null; } })(), rand = rng((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
-const save = load(disk); let view, game = null, mode = 'menu', tool = null, sel = null, pending = '', lag = 0, last = 0, speed = 1, level = LEVELS[0], withBase = false, moving = null, icons = {};
+const save = load(disk); let view, game = null, mode = 'menu', tool = null, sel = null, pending = '', lag = 0, last = 0, speed = 1, level = LEVELS[0], withBase = false, moving = null, row = null, icons = {};
 const SCREENS = ['menu', 'paused', 'collection', 'end'];
 function show(id) { mode = id; for (const s of SCREENS) $(s).hidden = s !== id; $('play').hidden = !game || id === 'menu' || id === 'collection'; if (id === 'menu') drawMenu(); if (id === 'collection') { drawCollection(save.collection, game, save.titans); $('collection').scrollTop = 0; } if (id === 'play') { last = performance.now(); lag = 0; } if (id !== 'play') document.querySelector(`#${id} .go:not([hidden])`)?.focus(); }
 
@@ -54,20 +55,44 @@ function finish(won) {
 
 // ---------------------------------------------------------------- building and selecting
 function hint(s = '') { if ($('hint').textContent !== s) $('hint').textContent = s; }
-function choose(k) { tool = k === tool ? null : k; moving = null; pending = ''; view.clearGhost(); if (tool) { sel = null; hint(tool === 'wall' ? 'Tap a square to build a wall. The dots show where enemies will walk.' : `${TOWERS[tool].name}: ${TOWERS[tool].text} Tap a square.`); } else hint(!game?.resting ? '' : level.notes?.[game.wave] ?? (game.phase === 'prep' ? 'Choose a building, then tap a square. Tap a building to upgrade it.' : '')); }
+function choose(k) { tool = k === tool ? null : k; moving = null; row = null; pending = ''; view.clearGhost(); if (tool) { sel = null; hint(tool === 'wall' ? 'Tap a square to build a wall, or drag to build a row. The dots show where enemies will walk.' : `${TOWERS[tool].name}: ${TOWERS[tool].text} Tap a square.`); } else hint(!game?.resting ? '' : level.notes?.[game.wave] ?? (game.phase === 'prep' ? 'Choose a building, then tap a square, or drag it onto the field. Tap a building to upgrade it.' : '')); }
 function pick(s) { sel = s; if (moving) { moving = null; hint(''); } const t = s && s !== 'olympus' ? game.structs.get(`${s.r},${s.c}`) : null; view.select(t, t && t.kind !== 'wall' && !t.rubble ? rangeOf(game, t) : 0); }
 function look(at) {
   const from = moving && [moving.r, moving.c], kind = moving ? game.structs.get(`${from}`).kind : tool, cmd = moving ? { type: 'move', r: moving.r, c: moving.c, tr: at.r, tc: at.c } : { type: 'build', kind, ...at };
   const can = game.can(cmd), next = game.grid.free(at.r, at.c) ? game.preview(kind, at.r, at.c, from) : { route: [], sealed: false, closed: 0, routes: [] }; view.ghost(kind, at.r, at.c, { ok: can.ok, ...next }); return { cmd, can, next, kind };
 }
 function startMove() { const { r, c } = sel, s = game.structs.get(`${r},${c}`); sel = null; tool = null; view.select(s, 0); moving = { r, c }; pending = ''; hint('Tap a square to move it there. Esc cancels.'); }
+function aim(x, y) { if (mode !== 'play' || !(tool || moving) || game.over || row?.asks) return; const at = view.pick(x, y), s = at && game.structs.get(`${at.r},${at.c}`); if (at && !(s && !s.rubble)) look(at); else view.clearGhost(); }
+const walling = { // a drag with the wall chosen builds a row
+  start(x, y) { const from = mode === 'play' && !game.over && tool === 'wall' ? view.pick(x, y) : null; if (!from || game.grid.isOlympus(from.r, from.c)) return false; if (!row?.asks) row = { from, cells: [] }; else row.again = from; return true; },
+  move(x, y) {
+    if (row?.again) row = { from: row.again, cells: [] }; if (mode !== 'play' || tool !== 'wall' || !row) return; const to = view.pick(x, y); if (!to) return; const line = lineOf(row.from, to), end = line.at(-1), id = `${end.r},${end.c}`; if (row.id === id) return;
+    const { cells, reason } = game.fence(line), next = cells.length ? game.plan(cells.map((p) => ({ kind: 'wall', ...p }))) : null; Object.assign(row, { id, cells, reason, next }); pending = ''; if (next) view.row(cells, next); else view.clearGhost();
+    hint(!cells.length ? reason : `${walls(cells.length)}, ${cells.length * WALL.cost} coins.${reason ? ` ${reason}.` : ''} Let go to build.`);
+  },
+  end(x, y) {
+    walling.move(x, y); if (mode !== 'play' || tool !== 'wall' || !row) return; if (!row.cells.length) { const why = row.reason; walling.cancel(); toast(why); return; }
+    if (row.next.closed > game.route().closed) { row.asks = true; hint(`${closing(row.next)} Tap these walls to confirm.`); return; } walling.build();
+  },
+  build() { const n = row.cells.filter((p) => game.command({ type: 'build', kind: 'wall', ...p }).ok).length; row = null; view.clearGhost(); hint(`${walls(n)} built. ${walks()}`); },
+  cancel() { row = null; if (tool !== 'wall') return; view.clearGhost(); hint(''); },
+};
+const walls = (n) => `${n} wall${n === 1 ? '' : 's'}`, closing = (next) => `This closes ${next.closed === next.routes.length ? 'every route' : 'the way from one gate'}. Enemies will break through a wall.`;
+const carried = { // a building dragged out of the bar
+  start(kind) { if (mode === 'play' && !game.over && tool !== kind) choose(kind); }, move: aim,
+  drop(x, y) {
+    const at = mode === 'play' && tool && document.elementFromPoint(x, y) === $('field') ? view.pick(x, y) : null; if (!at) { if (tool) choose(null); return; }
+    const can = game.can({ type: 'build', kind: tool, ...at }); if (can.ok) tap(x, y, false); else { choose(null); toast(can.reason); }
+  },
+  cancel() { if (tool) choose(null); },
+};
 function tap(x, y, touch) {
   if (mode !== 'play' || game.over) return; const at = (tool || moving ? null : view.touch(x, y)) ?? view.pick(x, y); if (!at) { pick(null); return; }
-  const s = game.structs.get(`${at.r},${at.c}`);
+  const s = game.structs.get(`${at.r},${at.c}`); if (row?.asks) { if (row.cells.some((p) => p.r === at.r && p.c === at.c)) { walling.build(); return; } walling.cancel(); return; } row = null;
   if (moving || (tool && !(s && !s.rubble) && !game.grid.isOlympus(at.r, at.c))) {
     const { cmd, can, next, kind } = look(at), id = `${kind}${at.r},${at.c}`; if (!can.ok) { pending = ''; toast(can.reason); return; }
-    const ruin = !moving && s?.rubble, closes = next.closed > game.route().closed && game.resting, all = next.closed === next.routes?.length;
-    if ((touch || closes || ruin) && pending !== id) { pending = id; hint(closes ? `This closes ${all ? 'every route' : 'the way from one gate'}. Enemies will break through a wall. Tap again to confirm.` : ruin ? `This clears away the ruined ${TOWERS[s.kind].name}. Tap again to confirm.` : moving ? 'Tap again to move it here.' : 'Tap again to build here.'); return; }
+    const ruin = !moving && s?.rubble, closes = next.closed > game.route().closed && game.resting;
+    if ((touch || closes || ruin) && pending !== id) { pending = id; hint(closes ? `${closing(next)} Tap again to confirm.` : ruin ? `This clears away the ruined ${TOWERS[s.kind].name}. Tap again to confirm.` : moving ? 'Tap again to move it here.' : 'Tap again to build here.'); return; }
     pending = ''; game.command(cmd); view.clearGhost(); if (moving) { pick(at); return; } if (tool !== 'wall') choose(null); else hint(`Wall built. ${walks()}`); return;
   }
   if (tool) choose(null); pick(game.grid.isOlympus(at.r, at.c) ? 'olympus' : s ? at : null);
@@ -108,7 +133,7 @@ function frame(now) {
 try { view = new View($('field')); } catch (e) { console.error(e); $('fail').hidden = false; }
 if (view) {
   icons = view.icons(['wall', ...KINDS]); setIcons(icons); show('menu');
-  listen($('field'), view, { tap, hover: (x, y) => { if (mode !== 'play' || !(tool || moving) || game.over) return; const at = view.pick(x, y), s = at && game.structs.get(`${at.r},${at.c}`); if (at && !(s && !s.rubble)) look(at); else view.clearGhost(); }, leave: () => { if (tool || moving) view.clearGhost(); } });
+  listen($('field'), view, { tap, hover: aim, leave: () => { if ((tool || moving) && !row?.asks) view.clearGhost(); }, draw: walling }); carry($('bar'), window, carried);
   const on = (id, f) => { $(id).onclick = f; };
   on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy')); on('openTitan', () => open('titan')); on('collection', (e) => askSwap(e.target.closest('[data-swap]'))); on('endTitan', () => open('titan'));
   on('start', startWave); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { if (toSave === 'layout') keepLayout(save, game); else keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endText').textContent = toSave === 'layout' ? 'This layout is now the saved one.' : 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(level, withBase)); on('next', () => begin(LEVELS[LEVELS.indexOf(level) + 1], true)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });

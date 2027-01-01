@@ -50,8 +50,9 @@ export class Game {
     const closed = routes.filter((w) => w.sealed).length; return { route: routes[0].route, sealed: closed > 0, closed, routes };
   }
   route() { return this.ways((mode) => this.field(mode), this.structs); }
-  preview(kind, r, c, from = null) { // the routes if this were built here, or moved here
-    const trial = new Map(this.structs), made = {}; if (from) trial.delete(key(...from)); trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
+  preview(kind, r, c, from = null) { return this.plan([{ kind, r, c }], from); } // the routes if this were built here, or moved here
+  plan(pieces, from = null) { // the same for several at once
+    const trial = new Map(this.structs), made = {}; if (from) trial.delete(key(...from)); for (const { kind, r, c } of pieces) trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
     return this.ways((mode) => made[mode] ??= this.grid.field(mode, trial), trial);
   }
 
@@ -87,6 +88,10 @@ export class Game {
     return no('Unknown command');
   }
   pay(cost) { return this.coins >= cost ? yes(cost) : no('Not enough coins'); }
+  fence(line) { // which squares of a dragged row get a wall, and why the others do not. Ruins are left alone
+    const why = (p) => this.can({ type: 'build', kind: 'wall', ...p }), open = line.filter((p) => !this.structs.has(key(p.r, p.c)) && this.grid.free(p.r, p.c)), ok = open.filter((p) => why(p).ok), coins = Math.floor(this.coins / WALL.cost), left = WALL.limit - this.walls, cells = ok.slice(0, Math.min(coins, left));
+    return { cells, reason: cells.length === open.length ? (open.length ? '' : 'Nothing can be built here') : ok.length < open.length ? why(open.find((p) => !why(p).ok)).reason : left <= coins ? 'Wall limit reached' : 'Not enough coins' };
+  }
   canBuild({ kind, r, c }, s) {
     if (kind !== 'wall' && !Object.hasOwn(TOWERS, kind)) return no('Unknown building');
     if (kind !== 'wall' && !this.unlocked.has(kind)) return no(`${TOWERS[kind].name} is not unlocked yet`);
