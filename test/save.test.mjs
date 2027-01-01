@@ -8,7 +8,7 @@ const base = (structs, olympus = 1) => JSON.stringify({ ...owned(), base: { olym
 
 test('a new player has the Archer Post and three boxes', () => { const c = fresh().collection; assert.deepEqual(c.cards, { archer: 1 }); assert.equal(c.boxes, 3); assert.equal(c.coins, 0); });
 test('a save survives a round trip', () => {
-  const g = make({ coins: 9999 }); g.command({ type: 'build', kind: 'zeus', r: 5, c: 8 }); g.command({ type: 'build', kind: 'wall', r: 3, c: 3 }); const s = owned(); s.wins = 2; s.base = { ...g.exportBase(), grew: [1] }; s.collection.fragments.zeus = 13; s.collection.boxes = 1; s.collection.coins = 45; s.collection.sinceEpic = 4;
+  const g = make({ coins: 9999 }); g.command({ type: 'build', kind: 'zeus', r: 5, c: 8 }); g.command({ type: 'build', kind: 'wall', r: 3, c: 3 }); const s = owned(); s.wins = 2; s.base = { ...g.exportBase(), grew: [1] }; s.collection.fragments.zeus = 13; s.collection.boxes = s.collection.starters = 1; s.collection.coins = 45; s.collection.sinceEpic = 4;
   const b = box(); store(b, s); assert.deepEqual(load(b), s);
 });
 test('broken, old or wrong-shaped data gives a fresh save', () => { for (const t of ['{', '[]', 'null', '5', '{"v":1}', '{"v":2}', '']) assert.deepEqual(load(box(t)), fresh(), t); });

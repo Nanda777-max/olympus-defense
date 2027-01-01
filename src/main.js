@@ -28,16 +28,16 @@ function levelCard(l, goal) {
 }
 function drawMenu() {
   const goal = LEVELS.find((l) => entry(save, l).open && !save.cleared.includes(l.id)) ?? LEVELS.findLast((l) => entry(save, l).open); $('levels').replaceChildren(...LEVELS.map((l) => levelCard(l, goal)));
-  const ready = save.collection.boxes + save.collection.chests.length; $('openBoxes').textContent = `Towers and boxes${ready ? ` (${ready} to open)` : ''}`;
+  const ready = save.collection.boxes + save.collection.chests.length; $('openBoxes').replaceChildren(`Towers and boxes${ready ? ` (${ready} to open)` : ''}`, ...(save.wins ? [el('small', { textContent: `Treasury: ${save.collection.coins} coins for boxes` })] : []));
 }
 function begin(l, saved) {
   level = l; withBase = saved; game = new Game({ level, seed: Math.floor(rand() * 1e9) + 1, ...startOf(save, level, saved) });
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') globalThis.olympus = { game, view, save }; // for testing on this computer only
   makeBar(game, icons, choose); choose(null); pick(null); view.start(game); show('play'); layout(); document.activeElement?.blur();
 }
-function earned({ boxes, chest, coins }) {
+function earned({ boxes, chest, coins, full }) {
   const got = [boxes && 'a reward box', chest && `${TITANS[chest].name}'s Titan Chest`, coins && `${coins} coins for the treasury`].filter(Boolean), list = got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got.at(-1)}` : got[0];
-  return !got.length ? 'You spent every coin, so none go to the treasury.' : `${boxes || chest ? 'First win! ' : ''}You earned ${list}.`;
+  return !got.length ? 'You spent every coin, so none go to the treasury.' : `${boxes || chest ? 'First win! ' : ''}You earned ${list}${full ? ', the most a replay pays' : ''}.${coins ? ` The treasury now holds ${save.collection.coins}. Spend them on boxes in Towers and boxes.` : ''}`;
 }
 function offerChest() { // the one thing to do next is the gold button
   const next = save.collection.chests[0]; $('endTitan').hidden = !next; if (next) $('endTitan').textContent = chestLabel(next); const first = next ? 'endTitan' : $('next').hidden ? 'again' : 'next'; for (const id of ['endTitan', 'next', 'again']) $(id).classList.toggle('go', id === first);
