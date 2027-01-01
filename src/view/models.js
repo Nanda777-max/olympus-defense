@@ -77,6 +77,23 @@ const ENEMY = {
   empousa(g) { // One leg of bronze, and a face like fire.
     add(g, cyl(0.045, 0.06, 0.34, 8), mat(C.bronze), 0, 0.17, 0.08); add(g, cyl(0.045, 0.05, 0.34, 8), mat('#6d5a4a'), 0, 0.17, -0.08); add(g, cone(0.22, 0.5, 8), mat('#6a4c93'), 0, 0.52, 0); add(g, ball(0.12), mat('#ff9a3a', 0.8), 0.03, 0.86, 0); for (const [z, h] of [[-0.08, 0.2], [0, 0.3], [0.08, 0.2]]) add(g, cone(0.05, h, 5), mat('#ffc23a', 0.8), -0.03, 1.02, z, 0, 0, 0.25);
   },
+  karkinos(g) { // A low shell, six legs and two big claws in front.
+    add(g, ball(0.3), mat('#c4552f'), -0.04, 0.3, 0).scale.set(1.05, 0.55, 1.25); add(g, ball(0.2), mat('#dd7a48'), -0.06, 0.4, 0).scale.set(1, 0.6, 1.2);
+    for (const d of [-1, 1]) { for (const x of [-0.24, -0.06, 0.12]) add(g, cyl(0.03, 0.02, 0.36, 6), mat('#8f3a20'), x, 0.17, d * 0.42, d * 0.9); add(g, cyl(0.05, 0.05, 0.3, 6), mat('#8f3a20'), 0.27, 0.34, d * 0.27, 0, d * 0.5, Math.PI / 2); add(g, ball(0.13), mat('#e0683a'), 0.46, 0.38, d * 0.3).scale.set(1.25, 0.8, 0.9); add(g, cone(0.06, 0.24, 5), mat('#f0e2cf'), 0.62, 0.43, d * 0.25, 0, 0, -Math.PI / 2); add(g, cone(0.05, 0.2, 5), mat('#f0e2cf'), 0.6, 0.33, d * 0.34, 0, 0, -Math.PI / 2); add(g, cyl(0.015, 0.015, 0.14, 5), mat(C.dark), 0.16, 0.52, d * 0.09); add(g, ball(0.04), mat('#1f1420'), 0.16, 0.6, d * 0.09); }
+  },
+  kampe(g) { // Half woman, half serpent: a coiled body, a scorpion's tail, and the keys of Tartarus.
+    add(g, ring(0.42, 0.2), mat('#3f5a4d'), -0.05, 0.2, 0, Math.PI / 2); add(g, ring(0.3, 0.17), mat('#4f7060'), 0, 0.46, 0, Math.PI / 2); add(g, cyl(0.2, 0.3, 0.55, 10), mat('#4f7060'), 0.05, 0.8, 0); add(g, cone(0.3, 0.62, 8), mat('#6b4a63'), 0.06, 1.25, 0, Math.PI); add(g, ball(0.19), mat('#cdb89f'), 0.1, 1.68, 0);
+    for (let i = 0; i < 7; i++) { const a = -1.5 + i * 0.5; add(g, cone(0.045, 0.32, 5), mat('#2f4a3e'), 0.02 - Math.cos(a) * 0.06, 1.84 + Math.cos(a) * 0.07, Math.sin(a) * 0.2, a * 0.9, 0, 0.35); } // snakes for hair
+    for (const d of [-1, 1]) { add(g, cyl(0.06, 0.07, 0.55), mat('#cdb89f'), 0.2, 1.3, d * 0.34, d * 0.3, 0, 0.9); add(g, ball(0.03), mat('#ffd35a', 0.9), 0.27, 1.71, d * 0.07); add(g, cone(0.24, 0.8, 3), mat('#2b2233'), -0.25, 1.35, d * 0.42, d * 1.05, 0, 0.25); }
+    for (let i = 0; i < 5; i++) add(g, ball(0.13 - i * 0.012), mat('#2b2233'), -0.55 - Math.sin(i * 0.55) * 0.22, 0.4 + i * 0.28, 0); add(g, cone(0.08, 0.34, 6), mat('#ff5a36', 0.5), -0.42, 1.72, 0, 0, 0, -1.9); add(g, ring(0.13, 0.025), mat(C.gold, 0.4), 0.42, 1.02, 0.42, 0.4); for (const d of [-0.06, 0.06]) add(g, box(0.03, 0.2, 0.03), mat(C.gold, 0.4), 0.42, 0.82, 0.42 + d, d * 3);
+  },
+  cronus(g) { // A heavy robed king with a great belly, a wide mouth and the sickle.
+    for (const z of [-0.24, 0.24]) add(g, cyl(0.17, 0.2, 0.55), mat('#4a4636'), 0, 0.275, z); add(g, cyl(0.42, 0.6, 1.0, 12), mat('#56633f'), 0, 0.85, 0); add(g, cyl(0.5, 0.44, 0.4, 12), mat('#47533a'), -0.02, 1.5, 0); for (const d of [-1, 1]) add(g, ball(0.2), mat('#3b452f'), -0.02, 1.66, d * 0.46);
+    const belly = new THREE.Group(); belly.name = 'belly'; belly.position.set(0.2, 0.95, 0); add(belly, ball(0.42), mat('#8a7a55'), 0, 0, 0); g.add(belly); add(g, cyl(0.5, 0.5, 0.08, 14), mat(C.gold, 0.15), 0.02, 1.32, 0);
+    add(g, ball(0.34), mat('#b98f6c'), 0.06, 2.05, 0); add(g, cyl(0.3, 0.33, 0.16, 8), mat(C.gold, 0.25), 0.02, 2.33, 0); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; add(g, cone(0.06, 0.2, 4), mat(C.gold, 0.25), 0.02 + Math.cos(a) * 0.27, 2.48, Math.sin(a) * 0.27); } for (const d of [-1, 1]) add(g, ball(0.045), mat('#ffb52e', 0.9), 0.35, 2.15, d * 0.12);
+    add(g, ball(0.2), mat('#2a0f12'), 0.24, 1.94, 0).scale.set(0.9, 0.8, 1.1); const jaw = new THREE.Group(); jaw.name = 'jaw'; jaw.position.set(0.08, 1.9, 0); add(jaw, box(0.34, 0.12, 0.42), mat('#b98f6c'), 0.2, -0.05, 0); add(jaw, cone(0.27, 0.62, 8), mat('#d8d3c6'), 0.2, -0.36, 0, Math.PI, 0, 0.2); for (const z of [-0.13, -0.04, 0.05, 0.14]) add(jaw, cone(0.03, 0.09, 4), mat('#fff6e2'), 0.34, 0.05, z); g.add(jaw);
+    for (const d of [-1, 1]) add(g, cyl(0.12, 0.13, 0.75), mat('#56633f'), 0.14, 1.36, d * 0.6, 0, 0, 0.7); add(g, cyl(0.035, 0.035, 0.8), mat(C.wood), 0.44, 1.2, 0.68, 0, 0, -0.5); add(g, geo('sickle', () => new THREE.TorusGeometry(0.36, 0.045, 6, 18, Math.PI * 1.15)), mat('#dfe5ea', 0.15), 0.72, 1.86, 0.68, 0, 0, -0.9);
+  },
   hyperion(g) {
     for (const z of [-0.2, 0.2]) add(g, cyl(0.14, 0.17, 0.75), mat('#c98f3a'), 0, 0.375, z); add(g, cone(0.52, 1.1, 10), mat('#f4e6c8'), 0, 1.0, 0); add(g, cyl(0.4, 0.3, 0.6, 8), mat('#e8c47a'), 0, 1.4, 0); add(g, ball(0.25), mat(C.skin), 0.04, 1.92, 0); add(g, cone(0.17, 0.3, 8), mat('#fff1c9'), 0.16, 1.74, 0, 0, 0, -2.6);
     for (const d of [-1, 1]) { add(g, ball(0.18), mat(C.gold, 0.2), 0, 1.62, d * 0.42); add(g, cyl(0.1, 0.11, 0.62), mat('#e8c47a'), 0.16, 1.5, d * 0.56, 0, 0, 1.1); }
@@ -92,11 +109,11 @@ const ENEMY = {
     const spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.35, 1.12, 0.66); spear.userData.x = 0.35; add(spear, cyl(0.04, 0.04, 2.6), mat(C.wood), 0, 0, 0, 0, 0, -Math.PI / 2); add(spear, cone(0.12, 0.42, 6), mat('#e8d9b0', 0.2), 1.5, 0, 0, 0, 0, -Math.PI / 2); g.add(spear);
   },
 };
-const PARTS = new Set(['atlas', 'iapetus', 'hyperion']);
+const PARTS = new Set(['atlas', 'iapetus', 'hyperion', 'cronus']);
 const veils = new Map(); // see-through copies of the shared paint
 function faint(body, opacity) { body.traverse((o) => { if (!o.isMesh) return; const k = `${o.material.uuid}${opacity}`; if (!veils.has(k)) { const m = o.material.clone(); m.transparent = true; m.opacity = opacity; veils.set(k, m); } o.material = veils.get(k); }); }
 export function enemy(type) {
-  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = PARTS.has(type) ? make() : bake(type, make); g.add(body); g.body = body; if (type === 'empousa') faint(body, 0.7); if (type === 'hyperion') faint(body, 1); return g; // Atlas keeps his parts: he drops the sky. Iapetus keeps his so that the spear can move, and Hyperion's sun gives way to a moon. An Empousa is see-through, as towers hardly see her.
+  const g = new THREE.Group(), make = () => { const b = new THREE.Group(); ENEMY[type](b); return b; }, body = PARTS.has(type) ? make() : bake(type, make); g.add(body); g.body = body; if (type === 'empousa') faint(body, 0.7); if (type === 'hyperion') faint(body, 1); return g; // Atlas keeps his parts: he drops the sky. Iapetus keeps his so that the spear can move, Hyperion's sun gives way to a moon, and Cronus opens his mouth. An Empousa is see-through, as towers hardly see her.
 }
 const ghostly = new THREE.MeshBasicMaterial({ color: '#7de0b0', transparent: true, opacity: 0.6, depthWrite: false });
 export function shade() { const g = bake('infantry', () => { const b = new THREE.Group(); ENEMY.infantry(b); return b; }); for (const m of g.children) { m.material = ghostly; m.castShadow = m.receiveShadow = false; } return g; }
@@ -108,4 +125,5 @@ export function temple() {
   const fire = add(g, ball(0.22), mat(C.gold, 0.9), 0, 3.75, 0); fire.name = 'fire'; return g;
 }
 export function gate() { const g = new THREE.Group(); for (const z of [-0.75, 0.75]) { add(g, box(0.5, 2, 0.5), mat(C.dark), 0, 1, z); add(g, ball(0.16), mat('#ff5a36', 0.9), 0, 2.2, z); } add(g, box(0.5, 0.35, 2), mat('#54425a'), 0, 1.75, 0); add(g, box(0.2, 1.6, 1), mat('#241c28'), 0, 0.8, 0).name = 'door'; return g; }
+export const stone = () => bake('stone', () => { const g = new THREE.Group(); add(g, ball(0.3), mat('#efe6d2'), 0, 0, 0).scale.set(1.2, 0.95, 0.9); for (const a of [-0.5, 0.5]) add(g, ring(0.29, 0.03), mat('#c9b58f'), a * 0.3, 0, 0, 0, Math.PI / 2 + a * 0.6); return g; }); // Rhea's stone, wrapped like a child
 export const rock = (seed) => { const g = new THREE.Group(), a = seed * 2.4; add(g, geo('rock', () => new THREE.DodecahedronGeometry(0.5)), mat('#8e8794'), 0, 0.3, 0, a, a * 1.7, 0).scale.set(1, 0.9 + (seed % 3) * 0.2, 1); add(g, geo('rock', null), mat('#a59dab'), 0.2, 0.2, 0.2, a, 0, a).scale.setScalar(0.5); return g; };

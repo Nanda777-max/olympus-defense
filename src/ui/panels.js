@@ -24,7 +24,7 @@ export function drawPanel(g, sel, act, move, close) {
     title = `Olympus, level ${o.level}`; line = o.level < 3 ? `If it falls, the level is lost. It cannot be repaired during a level.` : 'The temple shoots enemies that come close.'; rows.push(['Health', `${Math.ceil(o.hp)} / ${o.max}`]);
     if (o.level < OLYMPUS.hp.length) { rows.push(['Next level', `${OLYMPUS.hp[o.level]} health${o.level === 2 ? ', and it shoots' : ''}`]); button('Upgrade', `${OLYMPUS.upgrade[o.level - 1]} coins`, { type: 'upgradeBase' }); }
   } else {
-    const at = { r: s.r, c: s.c }, T = TOWERS[s.kind], up = upgradeCost(s); title = `${nameOf(s.kind)}, level ${s.level}`; line = s.rubble ? 'Destroyed. Enemies can walk over the rubble.' : s.building > 0 ? `Ready in ${Math.ceil(s.building)}s` : T ? T.text : 'Enemies walk around it. Siege rams and some Titans break through, and harpies and Keres fly over.';
+    const at = { r: s.r, c: s.c }, T = TOWERS[s.kind], up = upgradeCost(s); title = `${nameOf(s.kind)}, level ${s.level}`; line = s.rubble ? 'Destroyed. Enemies can walk over the rubble.' : s.building > 0 ? `Ready in ${Math.ceil(s.building)}s` : s.held ? 'A crab holds it, so it cannot shoot. Kill the crab to free it.' : T ? T.text : 'Enemies walk around it. Siege rams and some Titans break through, and harpies and Keres fly over.';
     if (s.rubble) button('Rebuild', `${rebuildCost(s)} coins`, { type: 'rebuild', ...at });
     else {
       rows.push(['Health', `${Math.ceil(s.hp)} / ${s.max}`]); if (T) { if (T.dmg) rows.push(['Damage', num(damageOf(s))]); rows.push(['Range', num(rangeOf(g, s))]); if (s.level >= 3) body.push(el('p', { textContent: T.special })); if (s.level === MAX_LEVEL && T.top) body.push(el('p', { textContent: T.top })); }

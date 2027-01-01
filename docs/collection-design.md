@@ -139,3 +139,5 @@ Level 1 must be winnable with Common towers only, so luck never blocks anyone. A
 On level 2, a scripted player with only Common gods won 5 runs of 5. In a check of 137 bases with 16 random plans each, 59% of the bases with only Common gods had a winning plan.
 
 On level 3, two scripted players with only common towers, and no fragments to spend, won 5 runs of 5 each. In random tests, bases with only Common gods won 40% of the runs that planned for Hyperion's Dawn, and 4% of those that did not.
+
+On level 4, the same two kinds of player won 5 runs of 5 each. In random tests, bases with only Common gods won 59% of the runs that moved the old base south and built there, and 1% of those that did not.

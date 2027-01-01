@@ -1,14 +1,15 @@
 // Towers, damage and everything that changes it.
 import { TOWERS, LEVEL_DMG, TOP_RANGE } from '../data/towers.js';
 import { ENEMIES } from '../data/enemies.js';
-import { OLYMPUS, BUILDING_HP } from '../data/economy.js';
+import { OLYMPUS, BUILDING_HP, PRICES } from '../data/economy.js';
 import { EVENTS } from '../data/events.js';
 import { SYNERGIES } from '../data/synergies.js';
 import { key } from './grid.js';
 import { pushBack } from './enemies.js';
 
 const DT = 1 / 30, near = (s, x, z, r) => Math.hypot(s.c - x, s.r - z) <= r + 1e-9;
-export const active = (s) => s.kind !== 'wall' && !s.rubble && !s.building && s.stun <= 0;
+export const active = (s) => s.kind !== 'wall' && !s.rubble && !s.building && s.stun <= 0 && !s.held;
+export const attacks = (s) => s.kind !== 'wall' && !s.rubble && !(s.building > 0) && TOWERS[s.kind].dmg > 0; // a finished tower that deals damage, even while it is stunned or held
 export const damageOf = (s) => TOWERS[s.kind].dmg * LEVEL_DMG[s.level - 1];
 export const rangeOf = (game, s) => TOWERS[s.kind].range + (s.level === 4 ? TOP_RANGE : 0) + (EVENTS[game.weather]?.range[s.kind] ?? 0);
 function* athenas(game, s) { for (const a of game.structs.values()) if (a.kind === 'athena' && a !== s && active(a) && near(a, s.c, s.r, rangeOf(game, a))) yield a; }
@@ -49,7 +50,7 @@ export function hurtEnemy(game, e, amount, from = null) {
   const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (e.sky === 'dawn') e.light -= dealt; if (from !== 'fire') e.flash = game.tick;
   if (e.hp <= 1e-9) {
     e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.coins += e.bag; game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins: coins + e.bag });
-    if (!D.boss && !D.titan) raise(game, e);
+    if (!D.boss && !D.titan) raise(game, e); if (D.frees) freeCyclopes(game);
     if (from?.kind === 'ares' && from.level >= 3) from.rage = TOWERS.ares.rageSecs;
   }
   return dealt;
@@ -71,6 +72,9 @@ export function stepShades(game) {
   game.shades = game.shades.filter((s) => s.t > 1e-9);
 }
 export function mendOlympus(game) { const o = game.olympus; for (const s of game.structs.values()) if (s.kind === 'hestia' && s.level >= 3 && active(s)) { o.hp = Math.min(o.max, o.hp + TOWERS.hestia.mend); return; } }
+// Coins for the part of a repair that will not happen
+export const unmend = (game, s) => { if (s.mend > 0) game.coins += Math.floor(s.spent * PRICES.repair * (s.mend / s.max) + 1e-9); s.mend = 0; };
+function freeCyclopes(game) { for (const s of game.structs.values()) if (!s.rubble && !(s.building > 0)) { unmend(game, s); s.hp = s.max; } game.emit('cyclopes'); } // Kampê's prisoners repair what still stands
 export function hurtStruct(game, s, amount) {
   if (s.rubble) return;
   let guard = 1;
@@ -135,7 +139,7 @@ export function stepTowers(game) {
     if (s.hp < s.max) s.hp = Math.min(s.max, s.hp + (hearth(game, s) + (guarded(game, s) ? TOWERS.athena.heal : 0)) * DT);
     if (s.kind === 'wall') continue;
     if (s.rage > 0) s.rage -= DT;
-    if (s.stun > 0) { s.stun -= DT; continue; }
+    if (s.stun > 0) { s.stun -= DT; continue; } if (s.held) continue;
     if (s.cd > 0) s.cd -= DT * cdRate(game, s);
     if (s.cd > 1e-9 || !TOWERS[s.kind].dmg) continue;
     const T = TOWERS[s.kind], list = targets(game, s.c, s.r, rangeOf(game, s)).filter((e) => !T.ground || !ENEMIES[e.type].fly); if (!list.length) continue;

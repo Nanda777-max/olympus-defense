@@ -8,8 +8,8 @@ export class Effects {
     this.band = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0); this.shaft = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8).rotateZ(-Math.PI / 2); this.tip = new THREE.ConeGeometry(0.17, 0.5, 6).rotateZ(-Math.PI / 2); }
   put(mesh, life, update, own = false) { this.scene.add(mesh); this.list.push({ mesh, life, t: 0, update, own }); return mesh; }
   step(dt) { const now = this.list; this.list = []; const kept = now.filter((e) => { e.t += dt; const k = Math.min(1, e.t / e.life); e.update(k, e.mesh); if (k < 1) return true; this.drop(e); return false; }); this.list = kept.concat(this.list); } // An update may add a new effect, which must be kept.
-  drop(e) { this.scene.remove(e.mesh); e.mesh.material.dispose(); if (e.own) e.mesh.geometry.dispose(); }
-  clear() { this.list.forEach((e) => this.drop(e)); this.list = []; this.unwarn(); this.unstrip(); this.sky(null); this.dawn(null); }
+  drop(e) { this.scene.remove(e.mesh); e.mesh.material?.dispose(); if (e.own) e.mesh.geometry.dispose(); }
+  clear() { this.list.forEach((e) => this.drop(e)); this.list = []; this.unwarn(); this.unstrip(); this.sky(null); this.dawn(null); this.wants(null); }
   shot(e) {
     const top = new THREE.Vector3(e.c, e.kind === 'olympus' ? 3.7 : 1.9, e.r);
     if (e.kind === 'zeus') {
@@ -42,6 +42,12 @@ export class Effects {
     if (!at) { if (this.rose) this.rose.visible = false; return; } if (!this.rose) { const g = this.rose = new THREE.Group(), pink = flat('#ff4f8b', 0.85), pale = flat('#fff3d6', 0.95); pink.depthTest = pale.depthTest = false; g.add(new THREE.Mesh(this.disc, pale), new THREE.Mesh(this.disc, pink)); g.children[0].scale.setScalar(0.5); g.children[1].scale.setScalar(0.36); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, m = new THREE.Mesh(this.band, pink); m.scale.set(0.34, 1, 0.14); m.rotation.y = a; m.position.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); g.add(m); } g.children.forEach((m, i) => { m.position.y = 0.1 + (i ? 0.01 : 0); m.renderOrder = i ? 4 : 3; }); this.scene.add(g); }
     this.rose.visible = true; this.rose.position.set(at.x, 0, at.z); this.rose.scale.setScalar(1 + beat * 0.15); this.rose.rotation.y = beat * 0.2;
   }
+  // A gold ring closes around each tower Cronus wants, a red one around the tower his sickle aims at. They show through towers.
+  wants(list, share = 0, color = '#ffc81f') {
+    if (!this.rings) { const edge = new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2); this.rings = [0, 1].map(() => { const g = new THREE.Group(); g.add(new THREE.Mesh(this.disc, flat('#ffffff', 0.35)), new THREE.Mesh(edge, flat('#ffffff', 1)), new THREE.Mesh(edge, flat('#33283a', 0.9))); g.children.forEach((m, i) => { m.position.y = 0.11 + i * 0.01; m.renderOrder = 6 + i; m.material.depthTest = false; }); g.visible = false; this.scene.add(g); return g; }); }
+    this.rings.forEach((g, i) => { const m = list?.[i]; g.visible = !!m; if (!m) return; const [fill, ring, edge] = g.children, r = 2 - 1.25 * share; g.position.set(m.c, 0, m.r); fill.scale.setScalar(0.75); ring.scale.setScalar(r); edge.scale.setScalar(r * 1.03); edge.renderOrder = 6; fill.material.color.set(color); ring.material.color.set(color); });
+  }
+  fly(mesh, from, to, secs, size, done) { const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to); mesh.position.copy(a); this.put(mesh, secs, (k) => { mesh.position.lerpVectors(a, b, k); mesh.position.y += Math.sin(k * Math.PI) * 0.9; mesh.scale.setScalar(size[0] + (size[1] - size[0]) * k); mesh.rotation.y = k * 4; if (k >= 1) done?.(); }); }
   fillStrip(share) { if (this.strip) this.strip.fill.scale.x = Math.max(0.01, this.strip.reach * share); }
   unstrip() { if (!this.strip) return; this.scene.remove(this.strip.g); this.strip.edge.dispose(); this.strip.paint.dispose(); this.strip = null; }
   spear({ x, z, dx, dz, reach }) {

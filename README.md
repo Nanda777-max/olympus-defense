@@ -4,7 +4,7 @@ An isometric 3D tower defence game for the browser. Build mazes and god towers t
 
 **[Play it in your browser](https://nanda777-max.github.io/olympus-defense/)**
 
-This is an early demo: three full levels with placeholder shapes. The final look comes later.
+This is an early demo: four full levels with placeholder shapes. The final look comes later.
 
 ## Run it on your computer
 
@@ -21,7 +21,7 @@ Then open http://localhost:5240.
 3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.
 4. Click a building to upgrade, repair, move, sell or rebuild it. Moving is free, and selling returns half. Both only work between waves. Repairs are instant between waves and take up to 8 seconds during one. Click the temple to strengthen Olympus.
 5. Beat Atlas in wave 4 of level 1. If Olympus reaches 0 health, the level is lost.
-6. The menu shows all levels. Level 2 opens after your first win on level 1 and is played with your saved base. A second gate in the south opens in wave 2, harpies fly over the maze, and you must beat Iapetus in wave 5. Level 3 opens after that. Rocks block the middle, a north gate replaces the south one, and Hyperion waits in wave 5.
+6. The menu shows all levels. Level 2 opens after your first win on level 1 and is played with your saved base. A second gate in the south opens in wave 2, harpies fly over the maze, and you must beat Iapetus in wave 5. Level 3 opens after that. Rocks block the middle, a north gate replaces the south one, and Hyperion waits in wave 5. Level 4 opens after Hyperion: the south gate is back, giant crabs hold towers, Kampê guards wave 4, and Cronus comes from the south in wave 6.
 7. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy up to three boxes between waves, and a new tower can be placed at once.
 
 | Key | Action |
@@ -29,6 +29,7 @@ Then open http://localhost:5240.
 | 1 to 9 | Choose a building |
 | C | Towers and boxes |
 | Space | Start the wave |
+| S | Give Cronus the stone |
 | P | Pause |
 | Esc | Cancel |
 | Drag, scroll, pinch | Move and zoom the view |
@@ -39,6 +40,8 @@ Then open http://localhost:5240.
 - Siege rams and Atlas ignore the maze and walk straight at Olympus. Iapetus walks the maze, and harpies fly over it.
 - Iapetus throws a spear through everything in a line, and his son Menoetius protects him.
 - Hyperion turns the sky. In the Sun, his ring burns walls and towers. In the Moon, only towers inside the ring can hit him. At Dawn he stands on the rose mark and heals, until you hurt him enough to stop it.
+- Cronus swallows your most valuable tower within 3 squares of him. Nothing is lost: hurt him and it comes back with half its health. A gold ring warns you 3 seconds before. Once in the level, **Give him the stone** saves the tower. Towers that stay out of his reach are safe.
+- A Karkinos, a giant crab, holds one tower so it cannot shoot. Kill the crab to free it. Kampê lets prisoners out when she is hurt, and when she falls the Cyclopes repair what still stands.
 - Keres fly to towers below 80% health and leave them when you repair them. Towers see an Empousa only from about 2 squares away.
 - Harpies steal coins until you shoot them. Ares cannot hit them.
 - Upgrades to levels 3 and 4 need fragments, which come from duplicate cards. They are used up when you win and come back when you lose.

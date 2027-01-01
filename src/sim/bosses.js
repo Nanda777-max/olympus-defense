@@ -1,6 +1,7 @@
 // One set of rules for each Titan. Returns true while the boss stands still.
 import { ENEMIES } from '../data/enemies.js';
-import { hurtStruct } from './combat.js';
+import { hurtStruct, attacks, unmend } from './combat.js';
+import { key } from './grid.js';
 import { spawn, speedOf } from './enemies.js';
 
 const DT = 1 / 30;
@@ -31,7 +32,43 @@ export function dawnSpot(game) {
   return null;
 }
 
+// What Cronus swallowed. belly: in the order he took them. landing: on their way back, until no enemy stands on the square. Both are part of the base, and nobody builds on their squares.
+function swallow(game, e, s) { unmend(game, s); game.structs.delete(key(s.r, s.c)); game.dirty = true; s.inside = 0; s.held = 0; s.rage = 0; game.belly.push(s); game.emit('swallow', { id: e.id, kind: s.kind, level: s.level, r: s.r, c: s.c, x: e.x, z: e.z }); }
+function giveBack(game, s, share) { game.belly = game.belly.filter((o) => o !== s); s.inside = share; game.landing.push(s); }
+export function stepBelly(game, clear = false) { // clear: the level is over, so nobody is in the way
+  const e = game.boss; if (!e) { for (const s of game.belly.slice()) giveBack(game, s, 1); for (const s of game.landing) s.inside = 1; } // he is dead: everything returns unhurt
+  for (const s of game.landing.slice()) {
+    if (!clear && game.crowded(s.r, s.c)) continue; game.landing = game.landing.filter((o) => o !== s);
+    s.hp = s.max * s.inside; s.stun = ENEMIES.cronus.numb; s.inside = 0; game.structs.set(key(s.r, s.c), s); game.dirty = true; game.emit('gaveBack', { kind: s.kind, level: s.level, r: s.r, c: s.c, x: e?.x ?? s.c, z: e?.z ?? s.r, full: s.hp === s.max });
+  }
+}
+export function giveStone(game) { const e = game.boss; game.stones--; e.marks = null; e.warnT = 0; e.slamT = pauseOf(e); e.stillT = ENEMIES[e.type].choke; e.choking = true; game.emit('choke', { x: e.x, z: e.z }); }
+const pauseOf = (e) => (e.phase > 1 ? ENEMIES[e.type].lastEvery : ENEMIES[e.type].slamEvery);
+
 const RULES = {
+  kampe(game, e, D) { // she opens a door one second after she says so
+    if (e.warnT > 0) { e.warnT -= DT; if (e.warnT > 1e-9) return false; e.warnT = 0; const f = D.frees[e.called++]; for (let i = 0; i < f.n; i++) spawn(game, f.type, [e.r, e.c], { coins: 0 }); }
+    if (D.frees[e.called] && e.hp / e.max <= D.frees[e.called].at) { e.warnT = D.opens; game.emit('opens', { id: e.id, door: e.called }); } e.phase = 1 + e.called; return false;
+  },
+  // Cronus swallows the best tower he can reach. Damage brings the last one back, Metis's drug all of them, and he never stops walking to swallow: that would only help the towers.
+  cronus(game, e, D) {
+    const lost = (e.was ?? e.max) - e.hp; e.was = e.hp; newPhase(game, e, D); const need = D.gives[e.phase - 1], belly = game.belly, at = (s) => Math.hypot(s.c - e.x, s.r - e.z);
+    e.fed = belly.length ? (e.fed ?? 0) + lost : 0; while (game.belly.length && e.fed >= need - 1e-9) { e.fed -= need; giveBack(game, game.belly.at(-1), D.half); } if (!game.belly.length) e.fed = 0;
+    for (const s of game.belly.slice()) if ((s.inside += DT) >= D.keeps) { giveBack(game, s, D.half); if (!game.belly.length) e.fed = 0; }
+    if (e.phase > 1 && !e.drugged) { e.drugged = true; for (const s of game.belly.slice().reverse()) giveBack(game, s, D.half); Object.assign(e, { fed: 0, marks: null, aim: null, warnT: 0, slamT: pauseOf(e), stillT: D.drug, choking: false }); game.emit('drug', { x: e.x, z: e.z }); }
+    if (e.stillT > 0) { e.stillT -= DT; if (e.stillT > 1e-9) return true; e.stillT = 0; e.choking = false; }
+    const free = () => [...game.structs.values()].filter(attacks).length - D.leaves; // how many he may still take
+    if (e.warnT > 0) {
+      e.warnT -= DT; if (e.warnT > 1e-9) return false; e.warnT = 0; e.slamT = pauseOf(e);
+      for (const m of e.marks ?? []) { const s = game.structs.get(key(m.r, m.c)); if (s?.id === m.id && attacks(s) && free() > 0) swallow(game, e, s); }
+      if (e.aim) { const s = game.structs.get(key(e.aim.r, e.aim.c)); game.emit('sickle', { r: e.aim.r, c: e.aim.c, x: e.x, z: e.z }); if (s?.id === e.aim.id) hurtStruct(game, s, D.sickle); } e.marks = e.aim = null; return false;
+    }
+    e.slamT -= DT; if (e.slamT > 1e-9 || game.belly.length >= D.hold[e.phase - 1]) return false;
+    const near = [...game.structs.values()].filter((s) => s.kind !== 'wall' && !s.rubble && at(s) <= D.reach + 1e-9).sort((a, b) => at(a) - at(b) || a.id - b.id), point = (s) => ({ id: s.id, r: s.r, c: s.c, kind: s.kind });
+    if (free() > 0) { const best = near.filter(attacks).sort((a, b) => b.spent - a.spent).slice(0, Math.min(D.bites[e.phase - 1], D.hold[e.phase - 1] - game.belly.length, free())); if (best.length) { e.marks = best.map(point); e.warnT = D.slamWarn; game.emit('wants', { marks: e.marks, secs: D.slamWarn }); return false; } }
+    else if (near[0]) { e.aim = point(near[0]); e.warnT = D.sickleWarn; game.emit('sickleWarning', { ...e.aim, secs: D.sickleWarn }); return false; }
+    e.slamT = 0.5; return false; // nobody in reach: look again soon
+  },
   atlas(game, e, D) {
     const part = newPhase(game, e, D);
     while (e.called < D.callAt.length && part <= D.callAt[e.called]) { e.called++; for (let i = 0; i < D.call.n; i++) spawn(game, D.call.type, [e.r, e.c], { coins: 0 }); }

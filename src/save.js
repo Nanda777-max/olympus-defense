@@ -72,7 +72,7 @@ export function keepBase(save, game, saved = false) { // its upgrades are kept, 
 }
 // After a replay only the places are kept. Levels and prices stay as they were, new buildings go, and what was sold comes back.
 export function keepLayout(save, game) {
-  const old = save.base, at = (s) => `${s.r},${s.c}`, taken = new Set(), now = new Map(); for (const s of game.structs.values()) if (s.home) { now.set(at(s.home), s); taken.add(at(s)); }
+  const old = save.base, at = (s) => `${s.r},${s.c}`, taken = new Set(), now = new Map(); for (const s of game.all) if (s.home) { now.set(at(s.home), s); taken.add(at(s)); }
   const spot = (s) => { // its own square, or the nearest free one
     let best = null, far = Infinity; LEVEL1.map.forEach((row, r) => [...row].forEach((t, c) => { const d = Math.abs(r - s.r) + Math.abs(c - s.c); if (t === '.' && d < far && !taken.has(`${r},${c}`)) { best = { r, c }; far = d; } })); taken.add(at(best)); return best;
   };

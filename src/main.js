@@ -62,7 +62,8 @@ function look(at) {
 }
 function startMove() { const { r, c } = sel, s = game.structs.get(`${r},${c}`); sel = null; tool = null; view.select(s, 0); moving = { r, c }; pending = ''; hint('Tap a square to move it there. Esc cancels.'); }
 function tap(x, y, touch) {
-  if (mode !== 'play' || game.over) return; const at = (tool || moving ? null : view.touch(x, y)) ?? view.pick(x, y); if (!at) { pick(null); return; }
+  if (mode !== 'play' || game.over) return; if (game.boss?.marks && [view.touch(x, y), view.pick(x, y)].some((p) => p && game.boss.marks.some((m) => m.r === p.r && m.c === p.c)) && giveStone()) return; // a tap on the tower he wants
+  const at = (tool || moving ? null : view.touch(x, y)) ?? view.pick(x, y); if (!at) { pick(null); return; }
   const s = game.structs.get(`${at.r},${at.c}`);
   if (moving || (tool && !(s && !s.rubble) && !game.grid.isOlympus(at.r, at.c))) {
     const { cmd, can, next, kind } = look(at), id = `${kind}${at.r},${at.c}`; if (!can.ok) { pending = ''; toast(can.reason); return; }
@@ -74,6 +75,7 @@ function tap(x, y, touch) {
 }
 function walks() { const { routes, closed } = game.route(), far = (w) => `${w.route.length - 1} squares${w.sealed ? ', through a wall' : ''}`; return closed === routes.length ? 'Every route is closed.' : routes.length === 1 ? `Enemies now walk ${far(routes[0])}.` : routes.map((w, i) => `From the ${game.grid.side(game.gates[i])}: ${far(w)}.`).join(' '); }
 function act(cmd) { const res = game.command(cmd); if (!res.ok) toast(res.reason); if (cmd.type === 'sell') pick(null); else pick(sel); }
+function giveStone() { return mode === 'play' && game.command({ type: 'stone' }).ok; }
 function startWave() { if (mode === 'play' && game.command({ type: 'startWave' }).ok) { if (tool === 'wall') choose(null); hint(''); } }
 function pause(on) { if (on && mode === 'play' && !game.over) show('paused'); else if (!on && mode === 'paused') { last = performance.now(); lag = 0; show('play'); } }
 
@@ -100,7 +102,7 @@ function frame(now) {
   if (mode === 'play') {
     lag += dt * speed; for (let i = 0; lag >= DT && i < 5; i++) { lag -= DT; game.step(); } if (lag > DT) lag = 0;
     for (const e of game.events.splice(0)) { view.event(e); news(e, game); if (e.type === 'won' || e.type === 'lost') finish(e.type === 'won'); if (e.type === 'waveClear' && !tool && !moving && !game.over) hint(level.notes?.[game.wave]); if (e.type === 'waveStart') { if (tool === 'wall' || moving) choose(null); hint(''); } }
-    drawHud(game); drawBar(game, tool); drawPanel(game, sel, act, startMove, () => pick(null));
+    drawHud(game, icons); drawBar(game, tool); drawPanel(game, sel, act, startMove, () => pick(null));
   }
   if (mode === 'play' || mode === 'paused' || mode === 'end') view.draw(game, mode === 'paused' ? 0 : dt);
 }
@@ -111,11 +113,11 @@ if (view) {
   listen($('field'), view, { tap, hover: (x, y) => { if (mode !== 'play' || !(tool || moving) || game.over) return; const at = view.pick(x, y), s = at && game.structs.get(`${at.r},${at.c}`); if (at && !(s && !s.rubble)) look(at); else view.clearGhost(); }, leave: () => { if (tool || moving) view.clearGhost(); } });
   const on = (id, f) => { $(id).onclick = f; };
   on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy')); on('openTitan', () => open('titan')); on('collection', (e) => askSwap(e.target.closest('[data-swap]'))); on('endTitan', () => open('titan'));
-  on('start', startWave); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { if (toSave === 'layout') keepLayout(save, game); else keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endText').textContent = toSave === 'layout' ? 'This layout is now the saved one.' : 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(level, withBase)); on('next', () => begin(LEVELS[LEVELS.indexOf(level) + 1], true)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });
+  on('start', startWave); on('stone', giveStone); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { if (toSave === 'layout') keepLayout(save, game); else keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endText').textContent = toSave === 'layout' ? 'This layout is now the saved one.' : 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(level, withBase)); on('next', () => begin(LEVELS[LEVELS.indexOf(level) + 1], true)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });
   addEventListener('click', (e) => { if (mode === 'play') letGo(e, document); }); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (revealing()) { if (k === 'escape') skipReveal(); return; } if (mode === 'collection') { if (k === 'escape' || k === 'c') leaveCollection(); return; } if (k === 'p') { pause(mode === 'play'); return; } if (mode === 'paused' && k === 'escape') { pause(false); return; } if (mode !== 'play' || game.over) return;
-    if (k === 'escape') { if (tool || moving) choose(null); else pick(null); } else if (k === 'c') openCollection(); else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); startWave(); } else if (toolsOf(game)[Number(k) - 1]) choose(toolsOf(game)[Number(k) - 1]);
+    if (k === 'escape') { if (tool || moving) choose(null); else pick(null); } else if (k === 'c') openCollection(); else if (k === 's') giveStone(); else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); startWave(); } else if (toolsOf(game)[Number(k) - 1]) choose(toolsOf(game)[Number(k) - 1]);
   });
   requestAnimationFrame(frame);
 }

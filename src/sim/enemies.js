@@ -1,7 +1,7 @@
 // How enemies walk and what they hit.
 import { ENEMIES } from '../data/enemies.js';
 import { key } from './grid.js';
-import { hurtEnemy, hurtStruct, hurtOlympus } from './combat.js';
+import { hurtEnemy, hurtStruct, hurtOlympus, attacks } from './combat.js';
 import { stepBoss } from './bosses.js';
 
 const DT = 1 / 30;
@@ -11,8 +11,9 @@ const solid = (game, r, c) => { const s = game.structs.get(key(r, c)); return s 
 export function spawn(game, type, [r, c] = game.grid.gate, extra = {}) {
   const D = ENEMIES[type], e = { id: game.uid++, type, r, c, x: c, z: r, to: null, trail: [], hp: D.hp, max: D.hp, cd: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, melt: false, markT: 0, sunT: 0, moonT: 0, stun: 0, left: 0, coins: D.coins, bag: 0, phase: 1, dead: false, pace: 0.95 + game.rand() * 0.1, lane: game.rand() - 0.5, ...extra };
   if (!D.boss) e.hp = e.max = Math.round(D.hp * (game.level.tough ?? 1));
-  if (D.boss) { e.pace = 1; e.lane = 0; e.called = 0; e.slamT = D.slamEvery; e.warnT = 0; }
-  e.left = wayOf(game, e).dist(r, c); game.enemies.push(e); game.emit(D.boss ? 'bossArrives' : 'spawn', { id: e.id }); return e;
+  if (D.boss || D.mini) { e.pace = 1; e.lane = 0; e.called = 0; e.slamT = D.first ?? D.slamEvery; e.warnT = 0; }
+  if (D.grip) { e.grip = null; e.pinch = 1; }
+  e.left = wayOf(game, e).dist(r, c); game.enemies.push(e); game.emit(D.boss || D.mini ? 'bossArrives' : 'spawn', { id: e.id, enemy: type }); return e;
 }
 export const speedOf = (e) => { const D = ENEMIES[e.type]; return D.speed * e.pace * (e.slowT > 0 ? 1 - e.slow : 1) * (D.boss && e.phase === 3 ? D.rush : 1); };
 
@@ -58,13 +59,22 @@ function hunt(game, e, D) {
   strike(game, e, (dmg) => { if (prey) { game.emit('preys', { r: prey.r, c: prey.c }); hurtStruct(game, prey, dmg); } else hurtOlympus(game, dmg); });
 }
 
+// A Karkinos stops beside the first attacking tower it reaches and holds it. One crab to a tower. Returns true while it holds.
+function hold(game, e, D) {
+  const far = (s) => Math.hypot(s.c - e.x, s.r - e.z), fits = (s) => s && attacks(s) && far(s) <= D.grip + 1e-9; let s = e.grip && game.structs.get(key(e.grip.r, e.grip.c)); if (!fits(s) || s.id !== e.grip.id) { s = null; e.grip = null; }
+  if (!s && !(e.stun > 0)) { let best = D.grip + 1e-9; for (const t of game.structs.values()) if (!t.held && fits(t) && far(t) <= best && !game.enemies.some((o) => o !== e && !o.dead && o.grip?.id === t.id)) { s = t; best = far(t) - 1e-9; } if (s) { e.grip = { id: s.id, r: s.r, c: s.c }; e.pinch = 1; game.emit('gripped', { r: s.r, c: s.c, kind: s.kind }); } }
+  if (!s) return false;
+  s.held = e.id; e.pinch -= DT; if (e.pinch <= 1e-9) { e.pinch = 1; e.swing = game.tick; hurtStruct(game, s, D.squeeze); } return true;
+}
+
 export function stepEnemies(game) {
+  for (const s of game.structs.values()) s.held = 0; // the crabs that still live take hold again below
   for (const e of game.enemies.slice()) {
     if (e.dead || game.over) continue; const D = ENEMIES[e.type];
     if (e.cd > 0) e.cd -= DT; if (e.slowT > 0) e.slowT -= DT; if (e.markT > 0) e.markT -= DT; if (e.sunT > 0) e.sunT -= DT; if (e.moonT > 0) e.moonT -= DT;
     if (e.burnT > 1e-9) { hurtEnemy(game, e, e.burn * DT, 'fire'); e.burnT -= DT; if (e.dead) continue; }
-    if (e.stun > 0) { e.stun -= DT; continue; }
-    if (D.boss && stepBoss(game, e)) continue;
+    const holds = D.grip && hold(game, e, D); if (e.stun > 0) { e.stun -= DT; continue; }
+    if (holds || ((D.boss || D.mini) && stepBoss(game, e))) continue;
     if (D.hunts) hunt(game, e, D); else walk(game, e, D);
     if (D.hitsTowers && e.cd <= 0) {
       const y = Math.round(e.z), x = Math.round(e.x); let best = null;
