@@ -16,6 +16,8 @@ Then open http://localhost:5240.
 
 ## Play
 
+Your first game on level 1 comes with a guide that shows you what to press. **How to play** in the menu starts it again.
+
 1. Choose a building at the bottom, then click a square. On a phone, tap once to preview and again to build.
 2. The dotted line is where enemies will walk. Walls and towers bend it.
 3. Press **Start wave** when you are ready. After that you get 30 seconds between waves, and starting early pays a coin per second.

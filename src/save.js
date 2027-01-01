@@ -5,7 +5,7 @@ import { START, DUPES, UNLOCK_FRAGMENTS, TITANS, LAURELS } from './data/boxes.js
 import { need, collected } from './sim/boxes.js';
 import { LEVELS } from './data/levels.js';
 export const KEY = 'olympus.v2';
-export const fresh = () => ({ v: 2, collection: { cards: { ...START.cards }, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: START.boxes, starters: START.boxes, laurels: 0, universal: 0, chests: [] }, cleared: [], titans: [], paid: {}, base: null, wins: 0, best: {} });
+export const fresh = () => ({ v: 2, collection: { cards: { ...START.cards }, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: START.boxes, starters: START.boxes, laurels: 0, universal: 0, chests: [] }, cleared: [], titans: [], paid: {}, base: null, wins: 0, best: {}, guided: false });
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
 const LEVEL1 = LEVELS[0], pickFrom = (list, known) => (Array.isArray(list) ? known.filter((x) => list.includes(x)) : []);
 const isKind = (k) => k === 'wall' || KINDS.includes(k);
@@ -41,7 +41,7 @@ export function load(storage, today = day()) {
   try {
     let s = JSON.parse(storage.getItem(KEY)); if (s?.v !== 2 || typeof s.collection !== 'object' || !s.collection) return fresh(); if (!Array.isArray(s.titans)) s = bringUpToDate(s);
     const titans = pickFrom(s.titans, Object.keys(TITANS)), c = s.collection, fragments = {}, cards = { ...START.cards }; for (const k of KINDS) { if (count(c.fragments?.[k])) fragments[k] = c.fragments[k]; if (count(c.cards?.[k])) cards[k] = Math.min(need(k), c.cards[k]); }
-    return { v: 2, collection: { cards, fragments, sinceEpic: count(c.sinceEpic), sinceLegendary: count(c.sinceLegendary), boxes: count(c.boxes), starters: startersOf(c, pickFrom(s.cleared, LEVELS.map((l) => l.id)).length), laurels: laurelsOf(c), universal: count(c.universal), chests: pickFrom(c.chests, titans) }, cleared: pickFrom(s.cleared, LEVELS.map((l) => l.id)), titans, paid: Object.fromEntries(pickFrom(s.cleared, LEVELS.map((l) => l.id)).filter((id) => count(s.paid?.[id])).map((id) => [id, Math.min(today, s.paid[id])])), base: goodBase(s.base, cards), wins: count(s.wins), best: bests(s.best) };
+    return { v: 2, collection: { cards, fragments, sinceEpic: count(c.sinceEpic), sinceLegendary: count(c.sinceLegendary), boxes: count(c.boxes), starters: startersOf(c, pickFrom(s.cleared, LEVELS.map((l) => l.id)).length), laurels: laurelsOf(c), universal: count(c.universal), chests: pickFrom(c.chests, titans) }, cleared: pickFrom(s.cleared, LEVELS.map((l) => l.id)), titans, paid: Object.fromEntries(pickFrom(s.cleared, LEVELS.map((l) => l.id)).filter((id) => count(s.paid?.[id])).map((id) => [id, Math.min(today, s.paid[id])])), base: goodBase(s.base, cards), wins: count(s.wins), best: bests(s.best), guided: s.guided === true || count(s.wins) > 0 };
   } catch { return fresh(); }
 }
 export function store(storage, save) { try { storage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: play on without saving */ } }
@@ -65,7 +65,7 @@ export function bankWin(save, game, saved = false, today = day()) {
   const c = save.collection, { id, boss, rewardBoxes } = game.level, kept = !save.base || (saved && !save.base.grew.includes(id)); if (kept) keepBase(save, game, saved);
   const first = !beaten(save, id), days = waiting(save, id, today), health = first ? Math.round(LAURELS.health * Math.max(0, game.olympus.hp / game.olympus.max)) : 0, laurels = first ? LAURELS.first + health : LAURELS.daily * days, boxes = first ? rewardBoxes : 0, chest = TITANS[boss] && !save.titans.includes(boss) ? boss : null;
   if (first) save.cleared.push(id); if (laurels) save.paid[id] = today; if (chest) { save.titans.push(chest); c.chests.push(chest); }
-  c.laurels += laurels; c.boxes += boxes; save.wins++; save.best[id] = Math.max(save.best[id] || 0, Math.ceil(game.olympus.hp)); return { kept, first, boxes, chest, laurels, health, days };
+  c.laurels += laurels; c.boxes += boxes; save.wins++; save.guided = true; save.best[id] = Math.max(save.best[id] || 0, Math.ceil(game.olympus.hp)); return { kept, first, boxes, chest, laurels, health, days };
 }
 export function keepBase(save, game, saved = false) { // its upgrades are kept, so their fragments are paid now
   const f = save.collection.fragments; for (const [k, n] of Object.entries(game.used)) f[k] = Math.max(0, (f[k] || 0) - n);

@@ -14,9 +14,11 @@ import { toolsOf, makeBar, drawBar, drawPanel, drawHud, el } from './ui/panels.j
 import { TITANS, BOX, LAURELS } from './data/boxes.js';
 import { setIcons, drawCollection, chestLabel, swapLabel, reveal, revealing, skipReveal } from './ui/collection.js';
 import { KINDS } from './data/towers.js';
+import { lesson, drawCoach } from './ui/guide.js';
+import { drawPrizes, opened } from './ui/prizes.js';
 
 const $ = (id) => document.getElementById(id), disk = (() => { try { return localStorage; } catch { return null; } })(), rand = rng((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
-const save = load(disk); let view, game = null, mode = 'menu', tool = null, sel = null, pending = '', lag = 0, last = 0, speed = 1, level = LEVELS[0], withBase = false, moving = null, row = null, icons = {};
+const save = load(disk); let view, game = null, mode = 'menu', tool = null, sel = null, pending = '', lag = 0, last = 0, speed = 1, level = LEVELS[0], withBase = false, moving = null, row = null, icons = {}; const guide = { on: false, shown: false, read: new Set(), opened: false }; // the guided first game
 const SCREENS = ['menu', 'paused', 'collection', 'end'];
 function show(id) { mode = id; for (const s of SCREENS) $(s).hidden = s !== id; $('play').hidden = !game || id === 'menu' || id === 'collection'; if (id === 'menu') drawMenu(); if (id === 'collection') { drawCollection(save.collection, game, save.titans); $('collection').scrollTop = 0; } if (id === 'play') { last = performance.now(); lag = 0; } if (id !== 'play') document.querySelector(`#${id} .go:not([hidden])`)?.focus(); }
 
@@ -29,36 +31,35 @@ function levelCard(l, goal) {
 function drawMenu() {
   const goal = LEVELS.find((l) => entry(save, l).open && !save.cleared.includes(l.id)) ?? LEVELS.findLast((l) => entry(save, l).open); $('levels').replaceChildren(...LEVELS.map((l) => levelCard(l, goal)));
   const ready = save.collection.boxes + save.collection.chests.length; $('openBoxes').textContent = `Towers and boxes${ready ? ` (${ready} to open)` : ''}`;
-  const c = save.collection, n = Math.floor(c.laurels / BOX.price); $('purse').hidden = !save.wins && !c.laurels; $('purse').replaceChildren(el('i', { className: 'laurel' }), el('b', { textContent: count(c.laurels, 'laurel') }), n ? `enough for ${count(n, 'box', 'boxes')}` : `${BOX.price} buy a box`);
+  $('howTo').hidden = !save.guided; const c = save.collection, n = Math.floor(c.laurels / BOX.price); $('purse').hidden = !save.wins && !c.laurels; $('purse').replaceChildren(el('i', { className: 'laurel' }), el('b', { textContent: count(c.laurels, 'laurel') }), n ? `enough for ${count(n, 'box', 'boxes')}` : `${BOX.price} buy a box`);
 }
-function begin(l, saved) {
-  level = l; withBase = saved; game = new Game({ level, seed: Math.floor(rand() * 1e9) + 1, ...startOf(save, level, saved) });
+function begin(l, saved, teach = false) {
+  guide.on = l === LEVELS[0] && !saved && (teach || !save.guided); guide.read.clear(); guide.opened = false; level = l; withBase = saved; game = new Game({ level, seed: Math.floor(rand() * 1e9) + 1, ...startOf(save, level, saved) });
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') globalThis.olympus = { game, view, save }; // for testing on this computer only
   makeBar(game, icons, choose); choose(null); pick(null); view.start(game); show('play'); layout(); document.activeElement?.blur();
 }
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-function earned({ first, boxes, chest, laurels, health, days }) {
-  const has = `You have ${count(save.collection.laurels, 'laurel')}, and ${BOX.price} buy a box. Coins stay in the level.`, extra = [boxes && 'a reward box', chest && `${TITANS[chest].name}'s Titan Chest`].filter(Boolean).join(' and ');
-  if (first) return `First win! You won ${laurels} laurels${health ? `, ${health} of them for the health of Olympus` : ''}${extra ? `, and also ${extra}` : ''}. ${has}`;
-  return laurels ? `You won ${laurels} laurels${days > 1 ? `, for ${days} days` : ' for today'}. ${has}` : `This level has paid for today. It pays ${LAURELS.daily} laurels again tomorrow, and a new level pays at least ${LAURELS.first}. ${has}`;
+function earned({ laurels }) {
+  return `${laurels ? '' : `This level has paid for today. It pays ${LAURELS.daily} laurels again tomorrow, and a new level pays at least ${LAURELS.first}. `}You have ${count(save.collection.laurels, 'laurel')} now, and ${BOX.price} buy a box. Coins stay in the level.`;
 }
+let prizeBox = false; // the reward box of this win is still closed
 function offerChest() { // the one thing to do next is the gold button
-  const next = save.collection.chests[0]; $('endTitan').hidden = !next; if (next) $('endTitan').textContent = chestLabel(next); const first = next ? 'endTitan' : $('next').hidden ? 'again' : 'next'; for (const id of ['endTitan', 'next', 'again']) $(id).classList.toggle('go', id === first);
+  const next = save.collection.chests[0], box = !next && prizeBox && save.collection.boxes > 0; $('endTitan').hidden = !next && !box; $('endTitan').textContent = next ? chestLabel(next) : 'Open your reward box'; const first = next || box ? 'endTitan' : $('next').hidden ? 'again' : 'next'; for (const id of ['endTitan', 'next', 'again']) $(id).classList.toggle('go', id === first);
 }
 let toSave = null; // what the button on the win screen would save: this base, or only its layout
 function finish(won) {
-  const old = save.base, pay = won ? bankWin(save, game, withBase) : {}, { kept } = pay; if (won) store(disk, save);
+  const old = save.base, pay = won ? bankWin(save, game, withBase) : {}, { kept } = pay; if (won) store(disk, save); guide.on = false; prizeBox = won && pay.boxes > 0; drawPrizes(won ? pay : null);
   toSave = !won || kept ? null : withBase ? 'layout' : 'base'; $('swap').hidden = !toSave; $('swap').textContent = toSave === 'layout' ? 'Save this layout' : 'Save this base instead';
   const after = won && LEVELS[LEVELS.indexOf(level) + 1]; $('next').hidden = !after || save.cleared.includes(after.id) || !entry(save, after).open; if (after) $('next').textContent = `Go to level ${after.id}`; offerChest();
   const base = kept ? 'Your base is saved.' : toSave === 'layout' ? 'You have won here before, so nothing you bought this time joins your saved base. You can still save where things stand.' : toSave ? `Your older base is still the saved one. It is worth ${worth(old)} coins, this one ${worth(game.exportBase())}. Saving this one replaces it for good.` : '';
   choose(null); pick(null); $('endTitle').textContent = won ? 'Olympus stands' : 'Olympus has fallen';
-  $('endText').textContent = won ? `${TITANS[level.boss].name} is beaten, with ${Math.ceil(game.olympus.hp)} of ${game.olympus.max} Olympus health left. ${earned(pay)} ${base}` : `You reached wave ${game.wave + 1} of ${level.waves.length}. ${level.tips[game.wave] ?? 'Towers near Olympus also cover the spot where enemies stop to attack it.'}${withBase ? ' Your saved base is as it was before.' : ''}`;
-  setTimeout(() => { if (game?.over) show('end'); }, 1100);
+  $('endText').textContent = won ? `${TITANS[level.boss].name} is beaten, with ${Math.ceil(game.olympus.hp)} of ${game.olympus.max} Olympus health left.` : `You reached wave ${game.wave + 1} of ${level.waves.length}. ${level.tips[game.wave] ?? 'Towers near Olympus also cover the spot where enemies stop to attack it.'}${withBase ? ' Your saved base is as it was before.' : ''}`;
+  $('endMore').textContent = won ? `${earned(pay)} ${base}` : ''; setTimeout(() => { if (game?.over) show('end'); }, 1100);
 }
 
 // ---------------------------------------------------------------- building and selecting
 function hint(s = '') { if ($('hint').textContent !== s) $('hint').textContent = s; }
-function choose(k) { tool = k === tool ? null : k; moving = null; row = null; pending = ''; view.clearGhost(); if (tool) { sel = null; hint(tool === 'wall' ? 'Tap a square to build a wall, or drag to build a row. The dots show where enemies will walk.' : `${TOWERS[tool].name}: ${TOWERS[tool].text} Tap a square.`); } else hint(!game?.resting ? '' : level.notes?.[game.wave] ?? (game.phase === 'prep' ? 'Choose a building, then tap a square, or drag it onto the field. Tap a building to upgrade it.' : '')); }
+function choose(k) { tool = k === tool ? null : k; moving = null; row = null; pending = ''; view.clearGhost(); if (tool) { sel = null; hint(tool === 'wall' ? 'Tap a square to build a wall, or drag to build a row. The dots show where enemies will walk.' : `${TOWERS[tool].name}: ${TOWERS[tool].text} Tap a square.`); } else hint(!game?.resting ? '' : level.notes?.[game.wave] ?? (game.phase === 'prep' && !guide.on ? 'Choose a building, then tap a square, or drag it onto the field. Tap a building to upgrade it.' : '')); }
 function pick(s) { sel = s; if (moving) { moving = null; hint(''); } const t = s && s !== 'olympus' ? game.structs.get(`${s.r},${s.c}`) : null; view.select(t, t && t.kind !== 'wall' && !t.rubble ? rangeOf(game, t) : 0); }
 function look(at) {
   const from = moving && [moving.r, moving.c], kind = moving ? game.structs.get(`${from}`).kind : tool, cmd = moving ? { type: 'move', r: moving.r, c: moving.c, tr: at.r, tc: at.c } : { type: 'build', kind, ...at };
@@ -102,7 +103,7 @@ function tap(x, y, touch) {
 }
 function walks() { const { routes, closed } = game.route(), far = (w) => `${w.route.length - 1} squares${w.sealed ? ', through a wall' : ''}`; return closed === routes.length ? 'Every route is closed.' : routes.length === 1 ? `Enemies now walk ${far(routes[0])}.` : `From the west: ${far(routes[0])}. From the south: ${far(routes[1])}.`; }
 function act(cmd) { const res = game.command(cmd); if (!res.ok) toast(res.reason); if (cmd.type === 'sell') pick(null); else pick(sel); }
-function startWave() { if (mode === 'play' && game.command({ type: 'startWave' }).ok) { if (tool === 'wall') choose(null); hint(''); } }
+function startWave() { if (guide.on && mode === 'play' && game.phase === 'prep' && ![...game.structs.values()].some((s) => s.kind !== 'wall')) { toast('Build an Archer Post first, or nobody will defend Olympus.'); return; } if (mode === 'play' && game.command({ type: 'startWave' }).ok) { if (tool === 'wall') choose(null); hint(''); } }
 function pause(on) { if (on && mode === 'play' && !game.over) show('paused'); else if (!on && mode === 'paused') { last = performance.now(); lag = 0; show('play'); } }
 
 // ---------------------------------------------------------------- towers and boxes
@@ -116,19 +117,20 @@ function askSwap(b) {
 function open(kind, god) { // the reward is saved before the player sees it, so a reload changes nothing
   const c = save.collection, g = inLevel(); if (revealing() || (g && !g.resting)) return; let got = null, titan = null;
   if (kind === 'titan') { const chest = openChest(c, rand); got = chest?.cards; titan = chest?.titan; } else if (kind === 'swap') got = swap(c, god); else if (kind === 'free') got = openBox(c, rand); else got = buyBox(c, rand);
-  if (!got) return; store(disk, save); const cards = titan ? got : [got];
+  if (!got) return; guide.opened = true; store(disk, save); const cards = titan ? got : [got];
   if (g) { for (const b of cards) g.command({ type: 'reward', kind: b.kind, unlock: b.unlocked, fragments: b.fragments }); if (cards.some((b) => b.unlocked)) makeBar(g, icons, choose); }
-  drawCollection(c, g, save.titans); reveal(cards, { titan, spinning: kind !== 'swap', canPlace: !!g, done: (place) => { if (place) { show('play'); choose(cards[0].kind); } else if (mode === 'end') { offerChest(); document.querySelector('#end .go:not([hidden])').focus(); } } });
+  drawCollection(c, g, save.titans); reveal(cards, { titan, spinning: kind !== 'swap', canPlace: !!g, done: (place) => { if (place) { show('play'); choose(cards[0].kind); } else if (mode === 'end') { if (!titan) prizeBox = false; opened(titan ? 'chest' : 'box', cards, icons); offerChest(); document.querySelector('#end .go:not([hidden])').focus(); } } });
 }
 
 // ---------------------------------------------------------------- loop
-function layout() { const h = innerHeight; view.pads = { top: 66, bottom: Math.min(h * 0.32, ($('dock').offsetHeight || 110) + 14) }; view.resize(); }
+function layout() { const h = innerHeight; view.pads = { top: guide.shown && innerWidth <= 640 ? $('coach').offsetTop + 158 : 66, bottom: Math.min(h * 0.32, ($('dock').offsetHeight || 110) + 14) }; view.resize(); }
+function coach() { const l = guide.on && !revealing() ? lesson({ g: game, save, mode, tool, sel, read: guide.read, opened: guide.opened }) : null, shown = !!l && mode === 'play'; if (l?.id === 'look' && tool === 'wall') choose(null); /* or a tap on the tower builds another wall */ drawCoach(l, view); if (mode === 'play' && shown !== guide.shown) { guide.shown = shown; layout(); } }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!game || document.hidden) return;
+  requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!game || document.hidden) return; coach();
   if (mode === 'play') {
-    lag += dt * speed; for (let i = 0; lag >= DT && i < 5; i++) { lag -= DT; game.step(); } if (lag > DT) lag = 0;
+    if (!(guide.on && game.phase === 'break')) lag += dt * speed; for (let i = 0; lag >= DT && i < 5; i++) { lag -= DT; game.step(); } if (lag > DT) lag = 0;
     for (const e of game.events.splice(0)) { view.event(e); news(e, game); if (e.type === 'won' || e.type === 'lost') finish(e.type === 'won'); if (e.type === 'waveClear' && !tool && !moving && !game.over) hint(level.notes?.[game.wave]); if (e.type === 'waveStart') { if (tool === 'wall' || moving) choose(null); hint(''); } }
-    drawHud(game); drawBar(game, tool); drawPanel(game, sel, act, startMove, () => pick(null));
+    drawHud(game, guide.on); drawBar(game, tool); drawPanel(game, sel, act, startMove, () => pick(null));
   }
   if (mode === 'play' || mode === 'paused' || mode === 'end') view.draw(game, mode === 'paused' ? 0 : dt);
 }
@@ -138,8 +140,9 @@ if (view) {
   icons = view.icons(['wall', ...KINDS]); setIcons(icons); show('menu');
   listen($('field'), view, { tap, hover: aim, leave: () => { if ((tool || moving) && !row?.asks) view.clearGhost(); }, draw: walling }); carry($('bar'), window, carried);
   const on = (id, f) => { $(id).onclick = f; };
-  on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy')); on('openTitan', () => open('titan')); on('collection', (e) => askSwap(e.target.closest('[data-swap]'))); on('endTitan', () => open('titan'));
-  on('start', startWave); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { if (toSave === 'layout') keepLayout(save, game); else keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endText').textContent = toSave === 'layout' ? 'This layout is now the saved one.' : 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(level, withBase)); on('next', () => begin(LEVELS[LEVELS.indexOf(level) + 1], true)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });
+  on('openBoxes', openCollection); on('towers', openCollection); on('colBack', leaveCollection); on('openFree', () => open('free')); on('openBuy', () => open('buy')); on('openTitan', () => open('titan')); on('collection', (e) => askSwap(e.target.closest('[data-swap]'))); on('endTitan', () => open(save.collection.chests.length ? 'titan' : 'free'));
+  on('coachOk', () => { const l = lesson({ g: game, save, mode, tool, sel, read: guide.read, opened: guide.opened }); if (l?.button) guide.read.add(l.id); if (l?.id === 'look') pick(null); }); on('coachSkip', () => { guide.on = false; save.guided = true; store(disk, save); toast('You can play it again with How to play in the menu.'); choose(null); }); on('howTo', () => begin(LEVELS[0], false, true));
+  on('start', startWave); on('pause', () => pause(true)); on('resume', () => pause(false)); on('quit', () => { game = null; show('menu'); }); on('swap', () => { if (toSave === 'layout') keepLayout(save, game); else keepBase(save, game); store(disk, save); $('swap').hidden = true; $('endMore').textContent = toSave === 'layout' ? 'This layout is now the saved one.' : 'This base is now the saved one.'; $('again').focus(); }); on('again', () => begin(level, withBase)); on('next', () => begin(LEVELS[LEVELS.indexOf(level) + 1], true)); on('endMenu', () => { game = null; show('menu'); }); on('speed', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = `${speed}x`; });
   addEventListener('click', (e) => { if (mode === 'play') letGo(e, document); }); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (revealing()) { if (k === 'escape') skipReveal(); return; } if (mode === 'collection') { if (k === 'escape' || k === 'c') leaveCollection(); return; } if (k === 'p') { pause(mode === 'play'); return; } if (mode === 'paused' && k === 'escape') { pause(false); return; } if (mode !== 'play' || game.over) return;

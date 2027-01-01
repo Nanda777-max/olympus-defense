@@ -12,10 +12,10 @@ let bannerT, toastT;
 export function banner(title, small = '', secs = 3) { const b = $('banner'); b.textContent = title; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), secs * 1000); }
 export function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 
-export function drawHud(g) {
+export function drawHud(g, held = false) { // held: the guide has stopped the clock between waves
   const n = g.level.waves.length, o = g.olympus, resting = g.resting;
   text('coins', String(Math.floor(g.coins))); text('waveText', `Wave ${g.wave + 1} of ${n}`);
-  text('waveInfo', g.phase === 'prep' ? 'Take your time' : g.phase === 'break' ? `Starts in ${Math.ceil(g.breakT)}s` : `${g.left} ${g.left === 1 ? 'enemy' : 'enemies'} left`);
+  text('waveInfo', g.phase === 'prep' || (held && g.resting) ? 'Take your time' : g.phase === 'break' ? `Starts in ${Math.ceil(g.breakT)}s` : `${g.left} ${g.left === 1 ? 'enemy' : 'enemies'} left`);
   text('baseText', `${Math.ceil(o.hp)}/${o.max}`); width('baseFill', o.hp / o.max); $('baseFill').classList.toggle('low', o.hp < o.max * 0.3);
   const start = $('start'); start.disabled = !resting; const label = resting ? `Start wave ${g.wave + 1}` : 'Wave running', bonus = g.phase === 'break' && g.breakT >= 1 ? `+${Math.floor(g.breakT)} coins` : '';
   if (last.get('start') !== label + bonus) { last.set('start', label + bonus); start.textContent = label; if (bonus) { const s = document.createElement('small'); s.textContent = bonus; start.append(s); } }

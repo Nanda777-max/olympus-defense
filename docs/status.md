@@ -14,6 +14,8 @@ Updated 31 December 2026. Two levels are playable: level 1 and level 2.
 - A piece standing on the south gate square is refunded in coins, and its fragments return with a win.
 - Cards, reward boxes, visible odds, both guarantees, fragments, and the collection screen.
 - A jackpot spin before every card.
+- A guided first game on level 1. It shows a new player what to press, one step at a time, and the clock between waves waits. It stops after a win or a skip, and How to play in the menu starts it again. A player who only follows it wins every test game.
+- A win screen that shows each prize, and the cards once a box or chest is opened.
 - Laurels for winning, which buy boxes: once for a first win, then once a day for each level. Coins stay in the level.
 - Universal Fragments that swap for a chosen Rare or Epic card.
 - First-win rewards and the Titan Chest. Older saves are brought up to date, and a player who had already beaten Atlas gets his chest.

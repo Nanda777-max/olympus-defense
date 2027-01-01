@@ -22,7 +22,7 @@ export class View {
     this.dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), plain('#ffffff', 0.85), DOTS); this.dot.frustumCulled = false; for (let i = 0; i < DOTS; i++) this.dot.setColorAt(i, new THREE.Color('#ffffff')); this.dot.count = 0; this.scene.add(this.dot);
     this.fire = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.4, 6), new THREE.MeshBasicMaterial({ color: '#ff8a2a' }), 80); this.fire.frustumCulled = false; this.fire.count = 0; this.scene.add(this.fire);
     this.mark = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2), plain('#ffffff', 0.55)); this.mark.position.y = 0.05; this.mark.visible = false;
-    this.reach = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72).rotateX(-Math.PI / 2), plain('#ffffff', 0.9)); this.reach.position.y = 0.07; this.reach.visible = false; this.scene.add(this.mark, this.reach); this.still = matchMedia('(prefers-reduced-motion: reduce)');
+    this.reach = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 72).rotateX(-Math.PI / 2), plain('#ffffff', 0.9)); this.reach.position.y = 0.07; this.reach.visible = false; this.glow = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2), plain('#ffd23e', 0.9)); this.glow.visible = false; this.scene.add(this.mark, this.reach, this.glow); this.still = matchMedia('(prefers-reduced-motion: reduce)');
   }
   start(game) { // build the ground for a new level
     this.world.clear(); this.fx.clear(); this.clearGhost(); this.structs.clear(); this.foes.clear(); this.ghosts.clear(); this.bars.forEach((b) => b.g.removeFromParent()); this.bars = []; this.routeKey = null; this.shown = null; this.shake = 0;
@@ -52,6 +52,8 @@ export class View {
     this.ray.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), this.cam); const list = [...this.structs.values()].map((v) => v.g), [hit] = this.ray.intersectObjects([...list, this.temple], true); if (!hit) return null;
     let o = hit.object; while (o && o !== this.temple && !list.includes(o)) o = o.parent; return { r: Math.round(o.position.z), c: Math.round(o.position.x) };
   }
+  spot(at) { this.glow.visible = !!at; if (at) { this.glow.position.set(at.c, 0.03, at.r); this.glow.material.opacity = this.still.matches ? 0.8 : 0.78 + 0.2 * Math.sin(performance.now() / 220); } } // the square the guide points to
+  gateAt() { const [r, c] = this.doors[0].at; return this.screen(c - 0.7, 2, r); }
   screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.cam); return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }; }
 
   // ---------------------------------------------------------------- hints on the ground

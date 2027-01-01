@@ -33,7 +33,7 @@
 <section id="menu" class="screen"><div class="card">
   <h1>Olympus Defense</h1><p>Build mazes. Raise the gods. Hold the mountain.</p>
   <p id="purse" class="purse" hidden></p>
-  <div id="levels"></div><button id="openBoxes">Towers and boxes</button>
+  <div id="levels"></div><button id="openBoxes">Towers and boxes</button><button id="howTo" hidden>How to play</button>
 </div></section>
 <section id="paused" class="screen dim" hidden><div class="card"><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="quit">Leave the level</button>
   <ul class="keys"><li><kbd>1</kbd> to <kbd>9</kbd> choose a building</li><li><kbd>C</kbd> towers and boxes</li><li><kbd>Space</kbd> start the wave</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li><li>With a wall chosen, drag to build a row. Two fingers or the right mouse button move the view</li></ul></div></section>
@@ -44,11 +44,13 @@
   <div class="boxes uni"><div class="buy"><div class="token" aria-hidden="true"></div><div><h2>Universal Fragments: <span id="uniCount"></span></h2><p id="uniText"></p><p id="uniNote" class="small"></p></div></div></div>
   <div id="gods"></div>
 </section>
+<div id="coach" hidden><p id="coachText" role="status" aria-live="polite"></p><div><button id="coachOk" class="go" hidden></button><button id="coachSkip">Skip the guide</button></div></div>
+<div id="arrow" aria-hidden="true" hidden><i></i></div>
 <section id="reveal" class="screen" hidden role="dialog" aria-modal="true" aria-label="Reward box">
   <div id="chest"><div class="lift"><b class="globe" aria-hidden="true"></b><div class="chest shake" aria-hidden="true"><i></i></div></div><p id="chestName"></p><div id="reel" aria-hidden="true" hidden><div></div></div><button id="skip">Skip</button></div>
   <div id="prize" hidden aria-live="polite"><p id="prizeCount"></p><p id="prizeRarity"></p><div class="halo"><img id="prizeImg" alt="" width="220" height="220"></div><h2 id="prizeName"></h2><p id="prizeTitle"></p><p id="prizeText"></p><p id="prizeUni"></p><div id="prizeAll" aria-hidden="true"></div><div class="row"><button id="place" class="go"></button><button id="prizeOk">Continue</button></div></div>
 </section>
-<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="endTitan" class="go" hidden></button><button id="next" hidden></button><button id="swap" hidden></button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
+<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><div id="won" hidden><h3>You won</h3><ul id="prizes"></ul></div><p id="endMore" class="small"></p><button id="endTitan" class="go" hidden></button><button id="next" hidden></button><button id="swap" hidden></button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
 <noscript><p class="fail">Olympus Defense needs JavaScript.</p></noscript>
 <p id="fail" class="fail" hidden>This browser could not start the 3D view. Try another browser, or turn on hardware acceleration.</p>
 <script type="module" src="src/main.js"></script>
