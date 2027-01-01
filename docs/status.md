@@ -1,6 +1,6 @@
 # Status
 
-Updated 1 January 2027. Four levels are playable.
+Updated 1 January 2027. Five levels are playable, which is the whole campaign. The owner has not played level 5 yet.
 
 ## Done
 
@@ -12,6 +12,8 @@ Updated 1 January 2027. Four levels are playable.
 - Level 2: a second (south) gate from wave 2, harpies, five waves, and Iapetus with his spear and his son Menoetius. It opens after the first win on level 1, is played with the saved base, and the menu shows all levels.
 - Level 3: rocks across the middle, a north gate in place of the south one, Keres, Empousae, five waves, and Hyperion with his Sun, Moon and Dawn. A mark on the ground shows where he will stand at Dawn. It opens after the first win on level 2.
 - Level 4: the field of level 2 again, Karkinos crabs that hold a tower, Kampê as a mini-boss, six waves, and Cronus, who swallows towers and gives them back when he is hurt. Rhea's stone saves a tower once. It opens after the first win on level 3.
+- Level 5, the last: all three gates, storm winds, Hydras, Delphyne as a mini-boss, seven waves, and Typhon. He steals the lightning before wave 6, so Zeus towers fight up close and bolts strike the player's towers until it is won back. Then the temple throws it at him. Typhon attacks from the west, the north and the south with one health bar. It opens after the first win on level 4.
+- After the last win, the screen shows the best result of every level, the worth of the base and a few harder ways to play. Nothing new is paid for them.
 - A saved base grows once in each level. A later win with it pays 20 coins, sells no boxes and adds nothing bought to the base. The win screen can save just the layout, and anything sold comes back.
 - Boxes can be bought with the saved base until that level is won.
 - A piece standing on the south gate square is refunded in coins, and its fragments return with a win.
@@ -25,7 +27,7 @@ Updated 1 January 2027. Four levels are playable.
 
 ## Not built yet
 
-- Level 5 and later, heroes, monsters, the other gods and the other events.
+- Levels after 5, heroes, monsters, the other gods and the other events.
 - Google sign-in and Drive backup.
 - Multiplayer. Its design has to be approved first.
 - Final models, animation and sound. Everything on screen is a placeholder shape.
@@ -69,14 +71,19 @@ Level 4 balance, with 335 bases that had won levels 1 to 3 without fragments: sp
 
 Level 4 was also run in a browser by a script on 1 January 2027, at desktop and phone size: the move from level 3, a crab, Kampê, the whole Cronus fight with the stone given by button, by tapping the tower and by key, a swallow, a return, the drug, the sickle, the Titan Chest, a replay that was won, and a loss. The earlier waves were played at high speed by the script. There were no errors.
 
+Level 5 balance, with 326 bases that had won levels 1 to 4 without fragments: spending nothing wins 18 of 1,304 runs (1.4%), all with rarer gods, moving towers without spending 5%, upgrades alone 4%, scattered spending 11%, and a planned defence of three sides 27%. With common gods only, spending nothing wins 0 of 684, scattered spending 1.5% and planning 19%, and 99 of 171 bases have a winning plan in 16 tries. Five scripted styles each win 5 runs of 5, two of them with common towers and no fragments. It is clearly harder than level 4. The theft costs a player with Zeus about 15 wins in 100, and he still wins more often than one with common gods. Details are in `level-5-design.md`.
+
+Level 5 was also run in a browser by a script on 1 January 2027, at desktop and phone size, with a common base and with a base that has Zeus: the theft, the bolts, the grey Zeus, the whole Typhon fight with its three attacks, Delphyne and the return of the lightning, the chest, the last win screen, a replay that was won, and a loss. Waves 1 to 5 were played at high speed by the script. With a whole wave on the field at once (36 enemies) it ran at 90 frames a second on this computer. A real phone was not tried. There were no errors.
+
 ## Known limits
 
 - Progress is in one browser only, and clearing its data removes it.
 - Boxes are drawn in the browser, so a player could edit their own save. That is harmless alone, but multiplayer will need a check.
 - On a phone a square is about 15 to 20 pixels wide. The first tap only previews, and pinching zooms in.
-- Balance is tested only by scripted and random players. Nobody has play-tested levels 2 to 4 by hand.
+- Balance is tested only by scripted and random players. Nobody has play-tested levels 2 to 5 by hand.
 - Harpies carry stolen coins until they are shot. A wave only ends when every enemy is dead, so a cleared wave always returns the coins. Theft only hurts during the wave, when there are fewer coins for repairs and towers.
-- Collecting is slow with four levels, because replays no longer give boxes. New levels and Titans will add more.
+- Collecting is slow with five levels, because replays no longer give boxes. New levels would add more.
+- Level 5 is a large step up from level 4. In the tests 42% of the common bases found no winning plan in 16 random tries.
 - Squares cannot be chosen with the keyboard.
 - If the browser blocks storage, the win screen still says the base is saved.
 - While a box is being opened, Shift+Tab can reach the page behind it.

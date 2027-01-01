@@ -16,6 +16,7 @@ const listed = (kinds) => kinds.map((k, i) => (i && k === kinds[0] ? 'other ' : 
 // The line under a boss's health bar
 function lineOf(g, b, D, safe) {
   const S = D.says, fill = (s, kinds) => s.replace('{t}', listed(kinds)); if (b.sky) return S.bar[b.sky].replace('{s}', Math.max(1, Math.ceil(b.skyT))).replace('{n}', Math.max(1, Math.ceil(b.light)));
+  if (D.gates) { if (b.gone > 0) return S.gone.replace('{g}', g.grid.side([b.r, b.c])).replace('{s}', Math.max(1, Math.ceil(b.gone))); if (g.bolt?.marks) return S.bolt; if (b.phase === 2 && g.prize) return S.free; }
   if (b.marks) return fill(S.wants, b.marks.map((m) => m.kind)); if (b.aim?.kind) return fill(S.aims, [b.aim.kind]); if (b.stillT > 0) return b.choking ? S.choking : S.drugged; if (D.gives && g.belly.length) return fill(S.belly, [g.belly.at(-1).kind]).replace('{n}', Math.max(1, Math.ceil(D.gives[b.phase - 1] - b.fed)));
   return b.warnT > 0 && S.aims ? S.aims : safe ? S.guarded : S.bar[b.phase - 1];
 }
@@ -33,13 +34,19 @@ export function drawHud(g, icons = {}) {
   text('baseText', `${Math.ceil(o.hp)}/${o.max}`); width('baseFill', o.hp / o.max); $('baseFill').classList.toggle('low', o.hp < o.max * 0.3);
   const start = $('start'); start.disabled = !resting; const label = resting ? `Start wave ${g.wave + 1}` : 'Wave running', bonus = g.phase === 'break' && g.breakT >= 1 ? `+${Math.floor(g.breakT)} coins` : '';
   if (last.get('start') !== label + bonus) { last.set('start', label + bonus); start.textContent = label; if (bonus) { const s = document.createElement('small'); s.textContent = bonus; start.append(s); } }
-  const b = g.boss ?? g.mini; $('boss').hidden = !b; drawBelly(g, b, b && ENEMIES[b.type], icons); if (b) { const D = ENEMIES[b.type], safe = protectedBy(g, D); text('bossName', D.name); width('bossFill', b.hp / b.max); $('bossFill').classList.toggle('safe', safe); $('bossTwo').style.left = `${D.phase2 * 100}%`; $('bossThree').style.left = `${D.phase3 * 100}%`; $('bossFill').classList.toggle('dawn', b.sky === 'dawn'); text('bossText', lineOf(g, b, D, safe)); }
+  const b = g.boss ?? g.mini, guard = g.boss && g.mini && ENEMIES[g.mini.type].guards ? g.mini : null; $('boss').hidden = !b; $('guard').hidden = !guard; $('boss').classList.toggle('two', !!guard); if (guard) { text('guardName', `${ENEMIES[guard.type].name}${g.stolen ? ' has the lightning' : ''}`); $('guard').classList.toggle('has', g.stolen); width('guardFill', guard.hp / guard.max); } drawBelly(g, b, b && ENEMIES[b.type], icons); if (b) { const D = ENEMIES[b.type], safe = protectedBy(g, D); text('bossName', D.name); width('bossFill', b.hp / b.max); $('bossFill').classList.toggle('safe', safe); $('bossTwo').style.left = `${D.phase2 * 100}%`; $('bossThree').style.left = `${D.phase3 * 100}%`; $('bossFill').classList.toggle('dawn', b.sky === 'dawn'); text('bossText', lineOf(g, b, D, safe)); }
 }
 export function news(e, g) {
-  if (e.type === 'waveStart') banner(e.last ? 'The final wave' : `Wave ${e.wave + 1}`, e.weather ? `${EVENTS[e.weather].name}: ${EVENTS[e.weather].text}` : e.last ? 'A Titan is coming' : '', e.weather ? 4 : 2.2);
+  if (e.type === 'waveStart') banner(e.last ? 'The final wave' : `Wave ${e.wave + 1}`, e.weather ? `${EVENTS[e.weather].name}: ${EVENTS[e.weather].text}` : e.last ? ENEMIES[g.level.boss].says.coming ?? 'A Titan is coming' : '', e.weather ? 4 : 2.2);
   else if (e.type === 'waveClear' && !g.over) { const next = g.forecast; banner('Wave cleared', `+${e.bonus} coins${next ? `. ${EVENTS[next].name} coming next: ${EVENTS[next].text}` : ''}`, next ? 5 : 2.5); }
   else if (e.type === 'bossArrives') { const D = ENEMIES[e.enemy]; banner(D.name, D.says.arrives, 3.5); }
   else if (e.type === 'bossPhase') { const { phases, more } = ENEMIES[g.level.boss].says; banner(phases[e.phase - 2], more?.[e.phase - 2] ?? '', 2.6 + (more ? 0.6 : 0)); }
+  else if (e.type === 'theft') setTimeout(() => { if (g.stolen && g.resting && !$('play').hidden) banner('Typhon stole the lightning', 'It came from the temple. Until you win it back, it strikes your towers', 4.5); }, 2600); // after the claw, which the words would hide
+  else if (e.type === 'boltWarning') { if (!g.struck) { g.struck = true; toast('Lightning will strike the marked towers. It jumps up to 2 squares, so keep them 3 apart.'); } }
+  else if (e.type === 'gust') { if (!g.gusted) { g.gusted = true; toast('A storm wind blows your towers off aim. They shoot again after 2 seconds.'); } }
+  else if (e.type === 'leaves') { const [title, more] = ENEMIES.typhon.says.leaves; banner(title.replace('{g}', e.side), more[e.side], 4.6); }
+  else if (e.type === 'lands') banner(...ENEMIES.typhon.says.lands[e.phase - 2], 3.6);
+  else if (e.type === 'lightningBack') { if (e.by === 'hermes') toast('Hermes and Pan stole the lightning back. The temple throws it now.'); else banner('The lightning is yours again', 'The temple throws it at them until the level ends', 4); }
   else if (e.type === 'skyWarning') banner(...ENEMIES[g.level.boss].says.next[e.sky], e.secs);
   else if (e.type === 'sky') { const now = ENEMIES[g.level.boss].says.now[e.sky]; if (now) banner(...now, 2.6); else if (e.from === 'dawn' && e.sky === 'sun') banner('He finished his Dawn', `He healed ${e.healed} health`, 2.6); }
   else if (e.type === 'synergy') banner(SYNERGIES[e.id].name, SYNERGIES[e.id].text, 3.5);

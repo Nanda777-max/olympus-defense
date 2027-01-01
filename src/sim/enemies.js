@@ -13,6 +13,7 @@ export function spawn(game, type, [r, c] = game.grid.gate, extra = {}) {
   if (!D.boss) e.hp = e.max = Math.round(D.hp * (game.level.tough ?? 1));
   if (D.boss || D.mini) { e.pace = 1; e.lane = 0; e.called = 0; e.slamT = D.first ?? D.slamEvery; e.warnT = 0; }
   if (D.grip) { e.grip = null; e.pinch = 1; }
+  if (D.gust) e.blown = [];
   e.left = wayOf(game, e).dist(r, c); game.enemies.push(e); game.emit(D.boss || D.mini ? 'bossArrives' : 'spawn', { id: e.id, enemy: type }); return e;
 }
 export const speedOf = (e) => { const D = ENEMIES[e.type]; return D.speed * e.pace * (e.slowT > 0 ? 1 - e.slow : 1) * (D.boss && e.phase === 3 ? D.rush : 1); };
@@ -21,8 +22,9 @@ export function pushBack(game, e, squares) { // back along the squares it came f
   for (let i = 0; i < squares && e.trail.length; i++) { const [r, c] = e.trail.at(-1); if (!ENEMIES[e.type].fly && solid(game, r, c)) break; e.trail.pop(); e.r = r; e.c = c; }
   e.x = e.c; e.z = e.r; e.to = null; e.left = wayOf(game, e).dist(e.r, e.c);
 }
-function wayOf(game, e) {
-  if (ENEMIES[e.type].path === 'direct') return game.field('direct');
+const pathOf = (e) => e.path ?? ENEMIES[e.type].path; // Typhon changes his in the last part
+export function wayOf(game, e) {
+  if (pathOf(e) === 'direct') return game.field('direct');
   const open = game.field('open'); return open.dist(e.r, e.c) < Infinity ? open : game.field('breach');
 }
 function strike(game, e, hit) { if (e.cd > 0) return; const D = ENEMIES[e.type]; e.cd = D.cd; e.swing = game.tick; hit(D.dmg); }
@@ -38,7 +40,7 @@ function walk(game, e, D) {
     if (game.grid.isOlympus(r, c)) return strike(game, e, (dmg) => { hurtOlympus(game, dmg); if (D.steal) steal(game, e, D); });
     const block = D.fly ? null : solid(game, r, c), centred = Math.abs(e.x - e.c) + Math.abs(e.z - e.r) < 1e-6;
     if (block) {
-      if (D.path === 'open' && !(r === e.r && c === e.c)) { // it may have closed after the choice was made: look again
+      if (pathOf(e) === 'open' && !(r === e.r && c === e.c)) { // it may have closed after the choice was made: look again
         const way = wayOf(game, e), n = way.next(e.r, e.c); if (n && (n[0] !== r || n[1] !== c)) { e.to = centred ? n : [e.r, e.c]; continue; }
       }
       return strike(game, e, (dmg) => hurtStruct(game, block, dmg));
@@ -67,6 +69,9 @@ function hold(game, e, D) {
   s.held = e.id; e.pinch -= DT; if (e.pinch <= 1e-9) { e.pinch = 1; e.swing = game.tick; hurtStruct(game, s, D.squeeze); } return true;
 }
 
+// A storm wind stops every tower she passes, once each. She hurts no building. The 0.01 is for a tower exactly one square beside her, whom she passes between two steps.
+function blow(game, e, D) { for (const s of game.structs.values()) if (s.kind !== 'wall' && !s.rubble && !e.blown.includes(s.id) && Math.hypot(s.c - e.x, s.r - e.z) <= D.gust + 0.01) { e.blown.push(s.id); s.stun = Math.max(s.stun, D.lull); game.emit('gust', { r: s.r, c: s.c }); } }
+
 export function stepEnemies(game) {
   for (const s of game.structs.values()) s.held = 0; // the crabs that still live take hold again below
   for (const e of game.enemies.slice()) {
@@ -75,7 +80,7 @@ export function stepEnemies(game) {
     if (e.burnT > 1e-9) { hurtEnemy(game, e, e.burn * DT, 'fire'); e.burnT -= DT; if (e.dead) continue; }
     const holds = D.grip && hold(game, e, D); if (e.stun > 0) { e.stun -= DT; continue; }
     if (holds || ((D.boss || D.mini) && stepBoss(game, e))) continue;
-    if (D.hunts) hunt(game, e, D); else walk(game, e, D);
+    if (D.hunts) hunt(game, e, D); else walk(game, e, D); if (D.gust) blow(game, e, D);
     if (D.hitsTowers && e.cd <= 0) {
       const y = Math.round(e.z), x = Math.round(e.x); let best = null;
       for (let r = y - 1; r <= y + 1; r++) for (let c = x - 1; c <= x + 1; c++) { const s = solid(game, r, c); if (s && s.kind !== 'wall' && (!best || Math.hypot(s.r - e.z, s.c - e.x) < Math.hypot(best.r - e.z, best.c - e.x) - 1e-9)) best = s; }

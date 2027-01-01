@@ -5,7 +5,7 @@ import { START, DUPES, UNLOCK_FRAGMENTS, TITANS, BOX } from './data/boxes.js';
 import { need, draw, collected } from './sim/boxes.js';
 import { LEVELS } from './data/levels.js';
 export const KEY = 'olympus.v2';
-export const fresh = () => ({ v: 2, collection: { cards: { ...START.cards }, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: START.boxes, coins: 0, universal: 0, chests: [] }, cleared: [], titans: [], bought: {}, base: null, wins: 0, best: {} });
+export const fresh = () => ({ v: 2, collection: { cards: { ...START.cards }, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: START.boxes, starters: START.boxes, coins: 0, universal: 0, chests: [] }, cleared: [], titans: [], bought: {}, base: null, wins: 0, best: {} });
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
 const LEVEL1 = LEVELS[0], pickFrom = (list, known) => (Array.isArray(list) ? known.filter((x) => list.includes(x)) : []);
 const isKind = (k) => k === 'wall' || KINDS.includes(k);
@@ -31,11 +31,13 @@ function bringUpToDate(s) {
   for (const k of KINDS) { const was = OLD[TOWERS[k].rarity], had = Math.min(was, count(cards[k])), now = need(k); if (!was || had < now) continue; cards[k] = now; const more = (had - now) * DUPES[TOWERS[k].rarity] + (had < was ? UNLOCK_FRAGMENTS[TOWERS[k].rarity] : 0); if (more) fragments[k] = count(fragments[k]) + more; }
   const won = count(s.wins) > 0; return { ...s, cleared: won ? [LEVEL1.id] : [], titans: won ? [LEVEL1.boss] : [], collection: { ...c, cards, fragments, chests: won ? [LEVEL1.boss] : [] } };
 }
+// Older saves did not count the starter boxes: what is left after taking off one box for each win is what was there at the start.
+const startersOf = (c, wins) => Math.min(START.boxes, count(c.boxes), c.starters === undefined ? Math.max(0, count(c.boxes) - wins) : count(c.starters));
 export function load(storage) {
   try {
     let s = JSON.parse(storage.getItem(KEY)); if (s?.v !== 2 || typeof s.collection !== 'object' || !s.collection) return fresh(); if (!Array.isArray(s.titans)) s = bringUpToDate(s);
     const titans = pickFrom(s.titans, Object.keys(TITANS)), c = s.collection, fragments = {}, cards = { ...START.cards }; for (const k of KINDS) { if (count(c.fragments?.[k])) fragments[k] = c.fragments[k]; if (count(c.cards?.[k])) cards[k] = Math.min(need(k), c.cards[k]); }
-    return { v: 2, collection: { cards, fragments, sinceEpic: count(c.sinceEpic), sinceLegendary: count(c.sinceLegendary), boxes: count(c.boxes), coins: count(c.coins), universal: count(c.universal), chests: pickFrom(c.chests, titans) }, cleared: pickFrom(s.cleared, LEVELS.map((l) => l.id)), titans, bought: Object.fromEntries(LEVELS.map((l) => [l.id, Math.min(BOX.perLevel, count(s.bought?.[l.id]))]).filter(([, n]) => n)), base: goodBase(s.base, cards), wins: count(s.wins), best: bests(s.best) };
+    return { v: 2, collection: { cards, fragments, sinceEpic: count(c.sinceEpic), sinceLegendary: count(c.sinceLegendary), boxes: count(c.boxes), starters: startersOf(c, pickFrom(s.cleared, LEVELS.map((l) => l.id)).length), coins: count(c.coins), universal: count(c.universal), chests: pickFrom(c.chests, titans) }, cleared: pickFrom(s.cleared, LEVELS.map((l) => l.id)), titans, bought: Object.fromEntries(LEVELS.map((l) => [l.id, Math.min(BOX.perLevel, count(s.bought?.[l.id]))]).filter(([, n]) => n)), base: goodBase(s.base, cards), wins: count(s.wins), best: bests(s.best) };
   } catch { return fresh(); }
 }
 export function store(storage, save) { try { storage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: play on without saving */ } }
@@ -62,9 +64,9 @@ export const worth = (base) => base.structs.reduce((n, s) => n + s.spent, 0) + O
 // A win from an empty field keeps the old base until the player calls keepBase. Returns what was paid and whether this base was saved.
 export function bankWin(save, game, saved = false) {
   const c = save.collection, { id, boss, rewardBoxes, replayCoins } = game.level, kept = !save.base || (saved && !save.base.grew.includes(id)); if (kept) keepBase(save, game, saved);
-  const coins = game.paysBoxes ? game.boxCoins : replayCoins, boxes = beaten(save, id) ? 0 : rewardBoxes, chest = TITANS[boss] && !save.titans.includes(boss) ? boss : null;
+  const again = beaten(save, id), coins = !game.paysBoxes ? replayCoins : again ? Math.min(game.boxCoins, BOX.perReplay) : game.boxCoins, full = again && game.paysBoxes && game.boxCoins > coins, boxes = beaten(save, id) ? 0 : rewardBoxes, chest = TITANS[boss] && !save.titans.includes(boss) ? boss : null;
   if (!beaten(save, id)) save.cleared.push(id); if (chest) { save.titans.push(chest); c.chests.push(chest); }
-  c.coins += coins; c.boxes += boxes; save.wins++; save.best[id] = Math.max(save.best[id] || 0, Math.ceil(game.olympus.hp)); return { kept, boxes, chest, coins };
+  c.coins += coins; c.boxes += boxes; save.wins++; save.best[id] = Math.max(save.best[id] || 0, Math.ceil(game.olympus.hp)); return { kept, boxes, chest, coins, ...(full && { full }) };
 }
 export function keepBase(save, game, saved = false) { // its upgrades are kept, so their fragments are paid now
   const f = save.collection.fragments; for (const [k, n] of Object.entries(game.used)) f[k] = Math.max(0, (f[k] || 0) - n);

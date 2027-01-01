@@ -83,6 +83,7 @@ Every card is revealed by a jackpot spin: gods roll past for about 3.5 seconds, 
 - Three cards, each an ordinary draw. If neither of the first two is Rare or better, the third one is.
 - Repeats become fragments, and each card counts towards both guarantees.
 - Each Titan has its own opening. Atlas's chest has the sky resting on the lid until he puts it down.
+- Typhon is not a Titan, but his chest follows the same rules. It is called "Typhon's chest" on screen, and smoke rises from it.
 - It can be opened from the win screen, or later from the collection.
 
 ## Upgrades
@@ -104,7 +105,9 @@ A god's fragments are spent when a win saves the base. After a loss they come ba
 - **Earned coins left after a win go to a treasury** that only buys boxes. They do not come into the next level, which would make it too easy.
 - **The first win on a level gives one free box**, and the first win over a Titan gives the Titan Chest. Later wins pay coins only, so the easiest level cannot be farmed for boxes.
 - **A replay with the saved base pays a set 20 coins (ours).** A finished base wins by itself in under a minute, so its full coins would fill the collection in one evening.
+- **A replay from an empty field pays at most 80 coins, one box (ours).** A careful player can finish level 1 with 344 coins left. Without a limit, about 24 wins on level 1 alone, 1.4 hours, unlock all twelve towers. With it, that takes about 100 wins, and new levels are the faster way. The first win on a level has no limit.
 - A new player has the Archer Post and three free boxes.
+- **In those three starter boxes, a Common card is a tower the player does not have yet.** The chance of each rarity is the same as in every other box. Before, 13% of new players opened all three and unlocked nobody. Now it is 2%. After 20 boxes both ways give the same number of towers, 5.1. The box screen says so.
 - Boxes bought in a level are kept even if the level is lost. A bad run still moves you forward, within the limit of three.
 
 There is no real money anywhere.
@@ -141,3 +144,5 @@ On level 2, a scripted player with only Common gods won 5 runs of 5. In a check 
 On level 3, two scripted players with only common towers, and no fragments to spend, won 5 runs of 5 each. In random tests, bases with only Common gods won 40% of the runs that planned for Hyperion's Dawn, and 4% of those that did not.
 
 On level 4, the same two kinds of player won 5 runs of 5 each. In random tests, bases with only Common gods won 59% of the runs that moved the old base south and built there, and 1% of those that did not.
+
+On level 5, the same two kinds of player won 5 runs of 5 each. In random tests, bases with only Common gods won 19% of the runs that spread the old base over three sides, and 58% of these bases had a winning plan in 16 tries. Without such a plan they won 1.5% of the runs.

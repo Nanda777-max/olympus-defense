@@ -18,16 +18,16 @@ export const LEVEL4 = {
   events: {},
   // said before each wave
   notes: [
-    'The rocks in the middle are gone and the north gate is shut. Moving is free, so bring your northern towers back. The south gate opens in the next wave.',
+    'The rocks in the middle are gone and the north gate is shut. Moving is free, so move your northern towers to the south side. The south gate opens in the next wave, and Cronus will come that way.',
     'Giant crabs come next. A crab holds one tower so it cannot shoot. Kill the crab to free it.',
     'Heavies from the west, harpies above, soldiers from the south.',
     'Kampê comes from the south. She guards the prison of Tartarus, and she opens its doors when she is hurt.',
-    'Everything at once. After this comes Cronus, from the south.',
+    'Everything at once, most of it from the south. After this comes Cronus, the same way.',
     'Cronus swallows your most valuable tower near him. Hurt him and he gives it back. Rhea has left you one stone.',
   ],
   // said after losing in each wave
   tips: [
-    'The north gate is shut now. Move the towers that guarded it. Moving is free.',
+    'The north gate is shut now. Move the towers that guarded it to the south side. Moving is free.',
     'A crab holds one tower. Let a second tower cover the first, so it can shoot the crab.',
     'Soldiers come from the south while heavies come from the west. Put towers where both routes meet.',
     'Kampê walks in from the south. Build there now: Cronus comes the same way.',

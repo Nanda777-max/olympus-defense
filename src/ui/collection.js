@@ -1,7 +1,7 @@
 // The collection: every tower, its cards and fragments, the box, its odds and guarantees, and the reveal.
 import { TOWERS, KINDS } from '../data/towers.js';
 import { PRICES } from '../data/economy.js';
-import { ODDS, CARDS, DUPES, PITY, BOX, RARITIES, TITANS, UNIVERSAL } from '../data/boxes.js';
+import { ODDS, CARDS, DUPES, PITY, BOX, RARITIES, TITANS, chestName, UNIVERSAL } from '../data/boxes.js';
 import { unlocked, need, due, canSwap } from '../sim/boxes.js';
 import { LEVELS } from '../data/levels.js';
 import { strip, LAND } from './reel.js';
@@ -28,9 +28,9 @@ export function offers(c, game) {
   const busy = game && !game.resting ? 'Boxes can only be opened between waves' : '', price = `${BOX.price} coins`;
   const free = { ok: c.boxes > 0 && !busy, why: busy, label: `Open a free box (${c.boxes})` };
   if (game) { const can = game.can({ type: 'buyBox' }); return { free, buy: { ok: can.ok, why: busy || (can.ok ? '' : can.reason), label: `Buy a box: ${price}`, note: !game.paysBoxes ? '' : `This level has ${game.boxStock} of its ${BOX.perLevel} boxes left to sell. You can spend ${game.boxCoins} coins on boxes, as only coins earned in this level count. You have ${Math.floor(game.coins)}.` } }; }
-  return { free, buy: { ok: c.coins >= BOX.price, why: c.coins >= BOX.price ? '' : 'Not enough coins in the treasury', label: `Buy a box: ${price}`, note: `Treasury: ${c.coins} coins. Coins left after a win go here, and only buy boxes. These do not count towards the ${BOX.perLevel} a level sells.` } };
+  return { free, buy: { ok: c.coins >= BOX.price, why: c.coins >= BOX.price ? '' : 'Not enough coins in the treasury', label: `Buy a box: ${price}`, note: `Treasury: ${c.coins} coins. Coins left after a win go here, and only buy boxes. A level you have won before adds at most ${BOX.perReplay} each time. These do not count towards the ${BOX.perLevel} a level sells.` } };
 }
-export const chestLabel = (titan) => `Open ${TITANS[titan].name}'s Titan Chest`;
+export const chestLabel = (titan) => `Open ${chestName(titan)}`;
 export function drawCollection(c, game, titans = []) {
   const o = offers(c, game), d = due(c), n = KINDS.filter((k) => unlocked(c, k)).length;
   $('count').textContent = `${n} of ${KINDS.length} towers unlocked`; $('colBack').textContent = game ? 'Back to the level' : 'Menu';
@@ -38,10 +38,10 @@ export function drawCollection(c, game, titans = []) {
   $('boxNote').textContent = o.buy.note; $('boxWhy').textContent = o.buy.why || (o.free.ok ? '' : o.free.why);
   const t = el('table', {}, el('tr', {}, ...['Rarity', 'Chance', 'Cards to unlock', 'Fragments per duplicate'].map((x) => el('th', { textContent: x })))); for (const r of RARITIES) t.append(el('tr', { className: r }, el('td', { textContent: cap(r) }), el('td', { textContent: `${ODDS[r]}%` }), el('td', { textContent: String(CARDS[r]) }), el('td', { textContent: String(DUPES[r]) })));
   const pity = (r, words) => el('div', { className: `pity ${r}` }, el('span', { textContent: d[r] ? `${words} guaranteed after ${plural(d[r], 'more box', 'more boxes')}` : `Next box: ${words} guaranteed` }), meter(PITY[r] - d[r], PITY[r]));
-  const lucky = Math.round((ODDS.legendary / (ODDS.epic + ODDS.legendary)) * 100); $('odds').replaceChildren(t, pity('epic', 'Epic or better'), pity('legendary', 'Legendary'), el('p', { className: 'small', textContent: `A guaranteed "Epic or better" card has a ${lucky}% chance of being Legendary.` }));
+  const lucky = Math.round((ODDS.legendary / (ODDS.epic + ODDS.legendary)) * 100); $('odds').replaceChildren(t, pity('epic', 'Epic or better'), pity('legendary', 'Legendary'), el('p', { className: 'small', textContent: `A guaranteed "Epic or better" card has a ${lucky}% chance of being Legendary.` }), ...(c.starters > 0 ? [el('p', { className: 'small', textContent: `Your next ${plural(c.starters, 'free box is a starter box', 'free boxes are starter boxes')}. A Common card in one is a tower you do not have yet, while there is one.` })] : []));
   const waiting = c.chests[0]; $('openTitan').hidden = !waiting; $('openTitan').disabled = !!o.free.why; if (waiting) $('openTitan').textContent = chestLabel(waiting);
   const next = LEVELS.find((l) => !titans.includes(l.boss)), won = titans.length ? `Opened: ${titans.map((k) => TITANS[k].name).join(', ')}. ` : '';
-  $('titanNote').textContent = waiting ? o.free.why || 'Won in battle and waiting for you. Each card also counts towards the guarantees above.' : `${won}${next ? `Beat ${TITANS[next.boss].name} at the end of level ${next.id} to win his chest.` : 'More Titans will come.'}`;
+  $('titanNote').textContent = waiting ? o.free.why || 'Won in battle and waiting for you. Each card also counts towards the guarantees above.' : `${won}${next ? `Beat ${TITANS[next.boss].name} at the end of level ${next.id} to win his chest.` : 'You have beaten them all, and every chest was yours.'}`;
   $('uniCount').textContent = c.universal; $('uniText').textContent = `Every card you open gives ${UNIVERSAL.perCard}. Swap ${UNIVERSAL.price.rare} for a Rare card or ${UNIVERSAL.price.epic} for an Epic card of a locked god you choose below.`;
   $('uniNote').textContent = o.free.why ? 'You can swap between waves.' : 'Legendary gods only come from boxes and chests. A god\'s own fragments are separate and cannot be swapped.';
   $('gods').replaceChildren(...RARITIES.map((r) => el('section', {}, el('h2', { textContent: cap(r) }), el('div', { className: 'grid' }, ...KINDS.filter((k) => TOWERS[k].rarity === r).map((k) => card(k, c, o.free.why))))));
@@ -54,7 +54,7 @@ const SPIN = 3400, STEP = 122; // milliseconds, and the width of one square with
 let timer = 0, finish = null;
 export function reveal(cards, { titan = null, spinning = true, canPlace, done }) {
   const box = $('reveal'), after = document.activeElement, many = cards.length > 1; let i = 0;
-  box.className = `screen ${titan ? `titan ${titan}` : ''}`; box.setAttribute('aria-label', titan ? 'Titan Chest' : spinning ? 'Reward box' : 'Swapped card'); $('chestName').textContent = titan ? `${TITANS[titan].name}'s Titan Chest` : ''; box.hidden = false; $('prize').hidden = true; $('chest').hidden = false; $('reel').hidden = true; document.querySelector('#chest .lift').hidden = false; $('skip').focus();
+  box.className = `screen ${titan ? `titan ${titan}` : ''}`; box.setAttribute('aria-label', titan ? chestName(titan) : spinning ? 'Reward box' : 'Swapped card'); $('chestName').textContent = titan ? chestName(titan) : ''; box.hidden = false; $('prize').hidden = true; $('chest').hidden = false; $('reel').hidden = true; document.querySelector('#chest .lift').hidden = false; $('skip').focus();
   const show = () => {
     const got = cards[i], T = TOWERS[got.kind], last = i === cards.length - 1; clearTimeout(timer); finish = null; box.className = `screen ${got.rarity} open`; $('chest').hidden = true; $('prize').hidden = true; void $('prize').offsetWidth; $('prize').hidden = false; // hidden and shown again, so each card pops
     $('prizeCount').textContent = many ? `Card ${i + 1} of ${cards.length}` : ''; $('prizeImg').src = icons[got.kind] || ''; $('prizeRarity').textContent = `${cap(got.rarity)}${got.forced ? ' · guaranteed' : ''}`; $('prizeName').textContent = T.name; $('prizeTitle').textContent = T.title;

@@ -9,7 +9,7 @@ import { rng } from './rng.js';
 import { queueFor } from './waves.js';
 import { spawn, stepEnemies } from './enemies.js';
 import { stepTowers, stepShades, mendOlympus } from './combat.js';
-import { stepBelly, giveStone } from './bosses.js';
+import { stepBelly, giveStone, steal, resetBolt, stepBolts } from './bosses.js';
 import { buildCost, maxHp, upgradeCost, repairCost, sellValue, rebuildCost } from './economy.js';
 
 export const DT = 1 / 30;
@@ -21,6 +21,7 @@ export class Game {
     this.tick = 0; this.phase = 'prep'; this.coins = level.coins; this.wave = 0; this.breakT = 0; this.waveT = 0;
     this.fragments = { ...fragments }; this.unlocked = new Set(unlocked); this.used = {}; this.earned = 0; this.paysBoxes = paysBoxes; this.boxSpent = 0; this.boxStock = boxStock; this.shades = []; this.structs = new Map(); this.enemies = []; this.queue = []; this.events = []; this.log = [];
     this.belly = []; this.landing = []; this.stones = level.stones ?? 0; // towers that Cronus swallowed, towers on their way back, and Rhea's stone
+    this.stolen = false; this.prize = false; this.bolt = null; // Typhon has the lightning, the temple throws it after it was won back, and the next stolen bolt
     this.uid = 1; this.met = new Set(); this.kills = 0; this.dirty = true;
     const lv = base?.olympus ?? 1, hp = OLYMPUS.hp[lv - 1]; this.olympus = { hp, max: hp, level: lv, cd: 0 };
     for (const s of base?.structs ?? []) { // home: what the saved base holds, so a replay can save where things stand and nothing else
@@ -57,8 +58,9 @@ export class Game {
     const closed = routes.filter((w) => w.sealed).length; return { route: routes[0].route, sealed: closed > 0, closed, routes };
   }
   route() { return this.ways((mode) => this.field(mode), this.structs); }
-  preview(kind, r, c, from = null) { // the routes if this were built here, or moved here
-    const trial = new Map(this.structs), made = {}; if (from) trial.delete(key(...from)); trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
+  preview(kind, r, c, from = null) { return this.plan([{ kind, r, c }], from); } // the routes if this were built here, or moved here
+  plan(pieces, from = null) { // the same for several at once
+    const trial = new Map(this.structs), made = {}; if (from) trial.delete(key(...from)); for (const { kind, r, c } of pieces) trial.set(key(r, c), { kind, hp: maxHp(kind, 1) });
     return this.ways((mode) => made[mode] ??= this.grid.field(mode, trial), trial);
   }
 
@@ -96,6 +98,10 @@ export class Game {
     return no('Unknown command');
   }
   pay(cost) { return this.coins >= cost ? yes(cost) : no('Not enough coins'); }
+  fence(line) { // which squares of a dragged row get a wall, and why the others do not. Ruins are left alone
+    const why = (p) => this.can({ type: 'build', kind: 'wall', ...p }), open = line.filter((p) => !this.structs.has(key(p.r, p.c)) && this.grid.free(p.r, p.c)), ok = open.filter((p) => why(p).ok), coins = Math.floor(this.coins / WALL.cost), left = WALL.limit - this.walls, cells = ok.slice(0, Math.min(coins, left));
+    return { cells, reason: cells.length === open.length ? (open.length ? '' : 'Nothing can be built here') : ok.length < open.length ? why(open.find((p) => !why(p).ok)).reason : left <= coins ? 'Wall limit reached' : 'Not enough coins' };
+  }
   canBuild({ kind, r, c }, s) {
     if (kind !== 'wall' && !Object.hasOwn(TOWERS, kind)) return no('Unknown building');
     if (kind !== 'wall' && !this.unlocked.has(kind)) return no(`${TOWERS[kind].name} is not unlocked yet`);
@@ -142,8 +148,8 @@ export class Game {
     if (this.over) return;
     this.tick++;
     if (this.phase === 'break') { this.breakT -= DT; if (this.breakT <= 0) this.beginWave(); }
-    if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) { const { type, gate } = this.queue.shift(); spawn(this, type, this.grid.gates[gate - 1]); } }
-    stepEnemies(this); if (this.over) return;
+    if (this.phase === 'wave') { this.waveT += DT; while (this.queue.length && this.queue[0].t <= this.waveT) { const { type, gate, extra } = this.queue.shift(); spawn(this, type, this.grid.gates[gate - 1], extra); } }
+    stepEnemies(this); if (this.over) return; if (this.stolen && this.phase === 'wave') stepBolts(this);
     this.stepRepairs(DT); stepTowers(this); stepShades(this);
     this.enemies = this.enemies.filter((e) => !e.dead); if (this.belly.length || this.landing.length) stepBelly(this);
     if (this.phase === 'wave' && !this.queue.length && !this.enemies.length) this.endWave();
@@ -155,14 +161,14 @@ export class Game {
     stepBelly(this, true); this.stepRepairs(MEND_SECS);
     const bonus = this.level.bonus[this.wave] ?? 0; this.earn(bonus); this.shades = []; mendOlympus(this); this.emit('waveClear', { wave: this.wave, bonus });
     if (this.wave === this.level.waves.length - 1) { this.phase = 'won'; this.emit('won'); return; }
-    this.wave++; this.phase = 'break'; this.breakT = this.level.breakSecs;
+    this.wave++; this.phase = 'break'; this.breakT = this.level.breakSecs; if (this.level.theft?.wave === this.wave) steal(this); else if (this.stolen) resetBolt(this);
   }
   get left() { return this.queue.length + this.enemies.length; }
   get boss() { return this.enemies.find((e) => e.type === this.level.boss) ?? null; }
   get mini() { return this.enemies.find((e) => ENEMIES[e.type].mini) ?? null; }
   snapshot() { // plain data: everything another player's screen would need
     const { tick, phase, coins, earned, boxSpent, boxStock, wave, breakT, waveT, olympus, fragments, kills, queue } = this;
-    return { tick, phase, coins, earned, boxSpent, boxStock, unlocked: [...this.unlocked], shades: this.shades.map((s) => ({ ...s })), wave, breakT, waveT, olympus: { ...olympus }, fragments: { ...fragments }, kills, stones: this.stones, belly: this.belly.map((s) => ({ ...s })), landing: this.landing.map((s) => ({ ...s })), queue: queue.slice(), structs: [...this.structs.values()].map((s) => ({ ...s })), enemies: this.enemies.map((e) => ({ ...e })) };
+    return { tick, phase, coins, earned, boxSpent, boxStock, unlocked: [...this.unlocked], shades: this.shades.map((s) => ({ ...s })), wave, breakT, waveT, olympus: { ...olympus }, fragments: { ...fragments }, kills, stones: this.stones, stolen: this.stolen, prize: this.prize, bolt: this.bolt && { ...this.bolt }, belly: this.belly.map((s) => ({ ...s })), landing: this.landing.map((s) => ({ ...s })), queue: queue.slice(), structs: [...this.structs.values()].map((s) => ({ ...s })), enemies: this.enemies.map((e) => ({ ...e })) };
   }
 
   exportBase() { // ruins come back repaired

@@ -20,7 +20,8 @@ export const TOWERS = {
   hermes:   { name: 'Hermes', rarity: 'epic', title: 'God of trade and speed', cost: 90, hp: 140, dmg: 8, cd: 0.35, range: 3.5,
     text: 'Very fast hits. His kills pay 2 extra coins.', special: 'Hits two enemies at once.', tip: 2 },
   zeus:     { name: 'Zeus', rarity: 'legendary', title: 'King of the gods', cost: 160, hp: 180, dmg: 40, cd: 1.8, range: 4.5,
-    text: 'Lightning that jumps between 3 enemies.', special: 'Lightning hits 5 enemies and stuns the first.', top: 'Lightning hits 8 enemies.', hits: 3, hitsMax: 5, hitsTop: 8, jump: 2, fade: 0.7, stun: 0.4 },
+    text: 'Lightning that jumps between 3 enemies.', special: 'Lightning hits 5 enemies and stuns the first.', top: 'Lightning hits 8 enemies.', hits: 3, hitsMax: 5, hitsTop: 8, jump: 2, fade: 0.7, stun: 0.4,
+    sickle: { range: 2.5, share: 2 } }, // while the lightning is stolen: one enemy this close, and this many times his damage
   poseidon: { name: 'Poseidon', rarity: 'legendary', title: 'Lord of the sea', cost: 150, hp: 220, dmg: 22, cd: 1.4, range: 3.5,
     text: 'Splash that slows a group by 40% for 2 seconds.', special: 'Every fifth shot is a wave that pushes enemies back two squares.', top: 'Every third shot is a wave.', splash: 1.4, slow: 0.4, slowSecs: 2, pushEvery: 5, pushTop: 3, push: 2 },
   hades:    { name: 'Hades', rarity: 'legendary', title: 'Ruler of the underworld', cost: 170, hp: 240, dmg: 32, cd: 1.6, range: 3.5,

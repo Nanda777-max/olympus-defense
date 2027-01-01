@@ -5,13 +5,16 @@ import { OLYMPUS, BUILDING_HP, PRICES } from '../data/economy.js';
 import { EVENTS } from '../data/events.js';
 import { SYNERGIES } from '../data/synergies.js';
 import { key } from './grid.js';
-import { pushBack } from './enemies.js';
+import { pushBack, spawn } from './enemies.js';
+import { winBack } from './bosses.js';
 
 const DT = 1 / 30, near = (s, x, z, r) => Math.hypot(s.c - x, s.r - z) <= r + 1e-9;
 export const active = (s) => s.kind !== 'wall' && !s.rubble && !s.building && s.stun <= 0 && !s.held;
 export const attacks = (s) => s.kind !== 'wall' && !s.rubble && !(s.building > 0) && TOWERS[s.kind].dmg > 0; // a finished tower that deals damage, even while it is stunned or held
 export const damageOf = (s) => TOWERS[s.kind].dmg * LEVEL_DMG[s.level - 1];
-export const rangeOf = (game, s) => TOWERS[s.kind].range + (s.level === 4 ? TOP_RANGE : 0) + (EVENTS[game.weather]?.range[s.kind] ?? 0);
+export const grey = (game, s) => game.stolen && s.kind === 'zeus'; // a Zeus whose lightning is stolen fights with his sickle
+export const powerOf = (game, s) => damageOf(s) * (grey(game, s) ? TOWERS.zeus.sickle.share : 1);
+export const rangeOf = (game, s) => grey(game, s) ? TOWERS.zeus.sickle.range : TOWERS[s.kind].range + (s.level === 4 ? TOP_RANGE : 0) + (EVENTS[game.weather]?.range[s.kind] ?? 0);
 function* athenas(game, s) { for (const a of game.structs.values()) if (a.kind === 'athena' && a !== s && active(a) && near(a, s.c, s.r, rangeOf(game, a))) yield a; }
 function hearth(game, s) { let best = 0; for (const h of game.structs.values()) if (h.kind === 'hestia' && h !== s && active(h) && near(h, s.c, s.r, rangeOf(game, h))) best = Math.max(best, h.level >= 3 ? TOWERS.hestia.healMax : TOWERS.hestia.heal); return best; }
 export const guarded = (game, s) => !athenas(game, s).next().done;
@@ -25,11 +28,11 @@ export function cdRate(game, s) {
 }
 // Some enemies are hidden: only towers this close can hit them. 0 means every tower can.
 export const veilOf = (e) => ENEMIES[e.type].veil ?? (e.sky === 'moon' ? ENEMIES[e.type].ring : 0);
-const sees = (e, x, z) => { const v = veilOf(e); return !v || Math.hypot(e.x - x, e.z - z) <= v + 1e-9; };
+const sees = (e, x, z) => { if (e.gone > 0) return false; const v = veilOf(e); return !v || Math.hypot(e.x - x, e.z - z) <= v + 1e-9; };
 // Which synergies a tower is part of right now
 export function synergiesOf(game, s) {
   return Object.entries(SYNERGIES).filter(([, y]) => y.gods.includes(s.kind)).map(([id, y]) => {
-    const other = y.gods.find((k) => k !== s.kind); let on = false;
+    const other = y.gods.find((k) => k !== s.kind); let on = false; if (id === 'surge' && game.stolen) return { id, on }; // it needs lightning
     for (const o of game.structs.values()) {
       if (o.kind !== other || !active(o)) continue; const d = Math.hypot(o.r - s.r, o.c - s.c);
       if (d <= (id === 'council' ? rangeOf(game, s.kind === 'athena' ? s : o) : rangeOf(game, o) + rangeOf(game, s))) on = true;
@@ -42,15 +45,15 @@ function meet(game, id, x, z) { if (!game.met.has(id)) { game.met.add(id); game.
 // ---------------------------------------------------------------- damage
 export const protectedBy = (game, D) => !!D.son && game.enemies.some((o) => o.type === D.son && !o.dead);
 export function hurtEnemy(game, e, amount, from = null) {
-  if (e.dead) return 0;
+  if (e.dead || e.gone > 0) return 0;
   const D = ENEMIES[e.type]; let more = D.boss && e.phase === 3 ? D.weak : 1; if (protectedBy(game, D)) more *= D.shielded; if (e.sky === 'dazed') more *= D.dazed;
   if (e.markT > 1e-9) more *= TOWERS.artemis.mark;
   if (e.melt && e.burnT > 1e-9 && from !== 'fire') more *= TOWERS.hephaestus.melt;
   if (e.sunT > 1e-9 && e.moonT > 1e-9) { more *= SYNERGIES.hunt.dmg; meet(game, 'hunt', e.x, e.z); }
-  const dealt = Math.min(e.hp, amount * more); e.hp -= dealt; if (e.sky === 'dawn') e.light -= dealt; if (from !== 'fire') e.flash = game.tick;
+  const mark = D.marks?.[e.phase - 1] ?? 0, dealt = Math.min(Math.max(0, e.hp - e.max * mark), amount * more); e.hp -= dealt; if (e.sky === 'dawn') e.light -= dealt; if (from !== 'fire') e.flash = game.tick;
   if (e.hp <= 1e-9) {
     e.hp = 0; e.dead = true; const coins = e.coins + (from?.kind === 'hermes' ? TOWERS.hermes.tip : 0); game.earn(coins); game.coins += e.bag; game.kills++; game.emit('kill', { id: e.id, enemy: e.type, x: e.x, z: e.z, coins: coins + e.bag });
-    if (!D.boss && !D.titan) raise(game, e); if (D.frees) freeCyclopes(game);
+    if (!D.boss && !D.titan) raise(game, e); if (D.frees) freeCyclopes(game); if (D.guards && game.stolen) winBack(game, e.type); if (D.splits && !(e.burnT > 1e-9)) for (let i = 0; i < D.splits.n; i++) spawn(game, D.splits.type, [e.r, e.c], { x: e.x, z: e.z, to: e.to && [...e.to], trail: e.trail.slice() });
     if (from?.kind === 'ares' && from.level >= 3) from.rage = TOWERS.ares.rageSecs;
   }
   return dealt;
@@ -65,7 +68,7 @@ export function stepShades(game) {
   const T = TOWERS.hades;
   for (const s of game.shades) {
     s.t -= DT; if (s.cd > 0) s.cd -= DT; let best = null, far = T.shadeSees;
-    for (const e of game.enemies) { const d = Math.hypot(e.x - s.x, e.z - s.z); if (!e.dead && d <= far) { best = e; far = d; } }
+    for (const e of game.enemies) { const d = Math.hypot(e.x - s.x, e.z - s.z); if (!e.dead && !(e.gone > 0) && d <= far) { best = e; far = d; } }
     if (!best) continue;
     if (far > 0.6) { const go = Math.min(T.shadeSpeed * DT, far - 0.5); s.x += ((best.x - s.x) / far) * go; s.z += ((best.z - s.z) / far) * go; } else if (s.cd <= 1e-9) { s.cd = T.shadeCd; hurtEnemy(game, best, s.dmg); }
   }
@@ -109,6 +112,7 @@ const SHOOT = {
     if (wave) game.emit('push', { x, z }); return hit;
   },
   zeus(game, s, T, list) {
+    if (game.stolen) { hurtEnemy(game, list[0], powerOf(game, s), s); return [list[0]]; }
     const Y = SYNERGIES.surge, hit = []; let e = list[0], dmg = damageOf(s);
     for (let i = 0; e && i < step3(s, T.hits, T.hitsMax, T.hitsTop); i++) {
       const wet = e.slowT > 0; if (wet) meet(game, 'surge', e.x, e.z);
@@ -146,8 +150,13 @@ export function stepTowers(game) {
     if (s.kind === 'ares' && guarded(game, s)) meet(game, 'council', s.c, s.r);
     const hit = SHOOT[s.kind](game, s, T, list); s.cd = T.cd; game.emit('shot', { kind: s.kind, r: s.r, c: s.c, level: s.level, to: hit.map((e) => ({ id: e.id, x: e.x, z: e.z })) });
   }
-  const o = game.olympus, S = OLYMPUS.shoot; if (o.level < S.level) return;
+  const o = game.olympus, S = OLYMPUS.shoot; if (game.prize) throwLightning(game, o); if (o.level < S.level) return;
   o.cd -= DT; if (o.cd > 1e-9) return;
   const { r, c } = game.grid.centre, [e] = targets(game, c, r, S.range); if (!e) return;
   o.cd = S.cd; hurtEnemy(game, e, S.dmg); game.emit('shot', { kind: 'olympus', r, c, to: [{ id: e.id, x: e.x, z: e.z }] });
+}
+function throwLightning(game, o) { // the temple, once the lightning is won back: it jumps as the lightning of Zeus does
+  const L = OLYMPUS.lightning, { r, c } = game.grid.centre; o.sky = (o.sky ?? 0) - DT; if (o.sky > 1e-9) return; let [e] = targets(game, c, r, L.range), dmg = L.dmg; if (!e) return; const hit = []; o.sky = L.cd;
+  while (e && hit.length < L.hits) { const from = e, d = (x) => Math.hypot(x.x - from.x, x.z - from.z); hurtEnemy(game, e, dmg); hit.push(e); dmg *= L.fade; e = game.enemies.filter((x) => !x.dead && !hit.includes(x) && sees(x, c, r) && d(x) <= L.jump + 1e-9).sort((a, b) => d(a) - d(b) || a.id - b.id)[0]; }
+  game.emit('shot', { kind: 'temple', r, c, to: hit.map((x) => ({ id: x.id, x: x.x, z: x.z })) });
 }

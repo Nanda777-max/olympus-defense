@@ -19,7 +19,7 @@
     <div class="chip wide base" title="Olympus health"><span>Olympus <b id="baseText"></b></span><div class="meter"><i id="baseFill"></i></div></div>
     <div class="tools"><button id="speed" aria-label="Game speed">1x</button><button id="pause" aria-label="Pause">II</button></div>
   </header>
-  <div id="boss" hidden><b id="bossName"></b><div id="belly" role="img" hidden></div><div class="meter big"><i id="bossFill"></i><u id="bossTwo"></u><u id="bossThree"></u></div><span id="bossText"></span></div>
+  <div id="boss" hidden><b id="bossName"></b><div id="belly" role="img" hidden></div><div class="meter big"><i id="bossFill"></i><u id="bossTwo"></u><u id="bossThree"></u></div><span id="bossText"></span><div id="guard" hidden><b id="guardName"></b><div class="meter"><i id="guardFill"></i></div></div></div>
   <div id="banner" role="status" aria-live="polite"></div>
   <aside id="panel" hidden></aside>
   <footer id="dock">
@@ -32,11 +32,11 @@
 </div>
 
 <section id="menu" class="screen"><div class="card">
-  <h1>Olympus Defense</h1><p>Build mazes. Raise the gods. Hold the mountain.</p>
+  <h1>Olympus Defense</h1><p id="motto">Build mazes. Raise the gods. Hold the mountain.</p>
   <div id="levels"></div><button id="openBoxes">Towers and boxes</button>
 </div></section>
 <section id="paused" class="screen dim" hidden><div class="card"><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="quit">Leave the level</button>
-  <ul class="keys"><li><kbd>1</kbd> to <kbd>9</kbd> choose a building</li><li><kbd>C</kbd> towers and boxes</li><li><kbd>Space</kbd> start the wave</li><li><kbd>S</kbd> give Cronus the stone</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li></ul></div></section>
+  <ul class="keys"><li><kbd>1</kbd> to <kbd>9</kbd> choose a building</li><li><kbd>C</kbd> towers and boxes</li><li><kbd>Space</kbd> start the wave</li><li><kbd>S</kbd> give Cronus the stone</li><li><kbd>P</kbd> pause</li><li>Drag to move the view, scroll or pinch to zoom</li><li>With a wall chosen, drag to build a row. Two fingers or the right mouse button move the view</li></ul></div></section>
 <section id="collection" class="screen sheet" hidden>
   <header><h1>Towers and boxes</h1><span id="count"></span><button id="colBack">Menu</button></header>
   <div class="boxes"><div class="buy"><div class="chest" aria-hidden="true"><i></i></div><div><h2>Reward box</h2><p>One card for a random tower. Rarity is drawn first, then a god in that tier.</p><div class="row"><button id="openFree"></button><button id="openBuy"></button></div><p id="boxWhy" class="why"></p><p id="boxNote" class="small"></p></div></div><div id="odds"></div></div>
@@ -48,7 +48,7 @@
   <div id="chest"><div class="lift"><b class="globe" aria-hidden="true"></b><div class="chest shake" aria-hidden="true"><i></i></div></div><p id="chestName"></p><div id="reel" aria-hidden="true" hidden><div></div></div><button id="skip">Skip</button></div>
   <div id="prize" hidden aria-live="polite"><p id="prizeCount"></p><p id="prizeRarity"></p><div class="halo"><img id="prizeImg" alt="" width="220" height="220"></div><h2 id="prizeName"></h2><p id="prizeTitle"></p><p id="prizeText"></p><p id="prizeUni"></p><div id="prizeAll" aria-hidden="true"></div><div class="row"><button id="place" class="go"></button><button id="prizeOk">Continue</button></div></div>
 </section>
-<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><button id="endTitan" class="go" hidden></button><button id="next" hidden></button><button id="swap" hidden></button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
+<section id="end" class="screen dim" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><div id="endAll" hidden></div><button id="endTitan" class="go" hidden></button><button id="next" hidden></button><button id="swap" hidden></button><button id="again" class="go">Play again</button><button id="endMenu">Menu</button></div></section>
 <noscript><p class="fail">Olympus Defense needs JavaScript.</p></noscript>
 <p id="fail" class="fail" hidden>This browser could not start the 3D view. Try another browser, or turn on hardware acceleration.</p>
 <script type="module" src="src/main.js"></script>

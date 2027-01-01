@@ -2,7 +2,7 @@
 import { ENEMIES } from '../data/enemies.js';
 import { hurtStruct, attacks, unmend } from './combat.js';
 import { key } from './grid.js';
-import { spawn, speedOf } from './enemies.js';
+import { spawn, speedOf, wayOf } from './enemies.js';
 
 const DT = 1 / 30;
 const stunned = (s, secs) => { if (s.kind !== 'wall' && !s.rubble) s.stun = Math.max(s.stun, secs); };
@@ -43,6 +43,28 @@ export function stepBelly(game, clear = false) { // clear: the level is over, so
   }
 }
 export function giveStone(game) { const e = game.boss; game.stones--; e.marks = null; e.warnT = 0; e.slamT = pauseOf(e); e.stillT = ENEMIES[e.type].choke; e.choking = true; game.emit('choke', { x: e.x, z: e.z }); }
+
+// The stolen lightning. steal: from the break before the wave the level names, Zeus towers fight with the sickle and bolts strike the base. winBack: Zeus has it again, and the temple throws it too.
+// bolt: seconds to the next one, and while it is announced the towers it will strike.
+const quiet = (t) => ({ t, warnT: 0, marks: null });
+const bossWave = (game) => game.level.waves[game.wave].some((q) => q.type === game.level.boss); // in his own wave Typhon throws them himself
+export const resetBolt = (game) => { game.bolt = quiet(bossWave(game) ? ENEMIES.typhon.bolt.first : game.level.theft.first); };
+export function steal(game) { game.stolen = true; resetBolt(game); game.emit('theft'); }
+export function winBack(game, by) { const e = game.mini ?? game.boss; game.stolen = false; game.prize = true; game.bolt = quiet(0); game.emit('lightningBack', { by, x: e?.x ?? game.grid.centre.c, z: e?.z ?? game.grid.centre.r }); }
+const towers = (game) => [...game.structs.values()].filter((s) => s.kind !== 'wall' && !s.rubble), nearest = (list, x, z, reach = Infinity) => { let best = null, far = reach + 1e-9; for (const s of list) { const d = Math.hypot(s.c - x, s.r - z); if (d < far) { best = s; far = d; } } return best; };
+export function stepBolts(game) { // before his wave the sky strikes near the enemy closest to Olympus
+  const b = game.bolt, B = ENEMIES.typhon.bolt, own = bossWave(game), e = own ? game.boss : game.enemies.filter((x) => !x.dead).sort((x, y) => x.left - y.left || x.id - y.id)[0]; if (own && (!e || e.gone > 0)) return;
+  if (b.warnT > 0) {
+    b.warnT -= DT; if (b.warnT > 1e-9) return; const marks = b.marks; game.bolt = quiet(own ? B.every : game.level.theft.every); game.emit('bolt', { marks, x: own ? e.x : marks[0].c, z: own ? e.z : marks[0].r });
+    for (const m of marks) { const s = game.structs.get(key(m.r, m.c)); if (s?.id !== m.id || s.rubble) continue; hurtStruct(game, s, B.dmg); stunned(s, B.stun); } return;
+  }
+  b.t -= DT; if (b.t > 1e-9) return; const all = towers(game), hit = []; let s = e && nearest(all, e.x, e.z, own ? B.reach : Infinity); if (!s) { b.t = 0.5; return; } // nobody in reach: look again soon
+  while (s && hit.length < B.hits) { const from = s; hit.push(s); s = nearest(all.filter((o) => !hit.includes(o)), from.c, from.r, B.jump); }
+  b.marks = hit.map((o) => ({ id: o.id, r: o.r, c: o.c, kind: o.kind })); b.warnT = B.warn; game.emit('boltWarning', { marks: b.marks, secs: B.warn });
+}
+// Where Typhon comes down next, and the way he will take from there: { gate, side, route, secs }, or null while he is on the field.
+export function landing(game) { const e = game.boss; if (!(e?.gone > 0)) return null; const g = [e.r, e.c]; return { gate: g, side: game.grid.side(g), route: game.grid.route(e.path ?? 'open', game.structs, wayOf(game, e), g), secs: e.gone }; }
+
 const pauseOf = (e) => (e.phase > 1 ? ENEMIES[e.type].lastEvery : ENEMIES[e.type].slamEvery);
 
 const RULES = {
@@ -99,6 +121,23 @@ const RULES = {
     let best = null, far = D.reach; for (const s of game.structs.values()) { const d = Math.hypot(s.c - e.x, s.r - e.z); if (!s.rubble && s.kind !== 'wall' && d > 0 && d <= far) { best = s; far = d; } }
     if (!best) { e.slamT = 0.5; return false; } // nobody in reach: look again soon
     e.aim = { dx: (best.c - e.x) / far, dz: (best.r - e.z) / far }; e.warnT = D.slamWarn; game.emit('spearWarning', { x: e.x, z: e.z, ...e.aim, reach: D.reach, width: D.width, secs: D.slamWarn }); return true;
+  },
+  delphyne() { return false; }, // she only walks: her death is what counts
+  // Typhon comes from three gates with one health bar. He leaves at each mark, and nothing touches him until he lands again.
+  typhon(game, e, D) {
+    if (e.gone > 0) {
+      e.gone -= DT; if (e.gone > 1e-9) return true; e.gone = 0; game.emit('lands', { id: e.id, x: e.x, z: e.z, side: game.grid.side([e.r, e.c]), phase: e.phase });
+      if (e.phase === 2) { for (const h of D.helpers) for (let i = 0; i < h.n; i++) game.queue.push({ t: game.waveT + D.late + i * h.gap, type: h.type, gate: h.gate, extra: { coins: 0 } }); game.queue.sort((a, b) => a.t - b.t); } return true;
+    }
+    if (e.phase < 3 && e.hp <= e.max * D.marks[e.phase - 1] + 1e-6) {
+      if (e.phase === 2 && game.stolen) winBack(game, 'hermes'); e.phase++; const [r, c] = game.grid.gates[D.gates[e.phase - 1] - 1]; Object.assign(e, { r, c, x: c, z: r, to: null, trail: [], gone: D.away, cd: 0, slow: 0, slowT: 0, burnT: 0, markT: 0, sunT: 0, moonT: 0, warnT: 0, aim: null, slamT: D.mountain.first, path: e.phase === 3 ? 'direct' : null }); game.bolt = quiet(D.bolt.first); e.left = wayOf(game, e).dist(r, c);
+      game.emit('leaves', { id: e.id, side: game.grid.side([r, c]), r, c, phase: e.phase }); return true;
+    }
+    if (e.phase < 3) return false; const M = D.mountain; // his bolts are in stepBolts
+    if (e.warnT > 0) { e.warnT -= DT; if (e.warnT > 1e-9) return false; const { r, c } = e.aim; e.warnT = 0; e.aim = null; e.slamT = M.every; game.emit('mountain', { r, c, reach: M.r, x: e.x, z: e.z }); for (const s of [...game.structs.values()]) if (!s.rubble && Math.hypot(s.c - c, s.r - r) <= M.r + 1e-9) hurtStruct(game, s, M.dmg); return false; }
+    e.slamT -= DT; if (e.slamT > 1e-9) return false; const all = towers(game), far = (s) => Math.hypot(s.c - e.x, s.r - e.z), crowd = (s) => all.filter((o) => Math.hypot(o.c - s.c, o.r - s.r) <= M.r + 1e-9).length;
+    const best = all.filter((s) => far(s) <= M.reach + 1e-9).map((s) => ({ s, n: crowd(s) })).sort((a, b) => b.n - a.n || far(a.s) - far(b.s) || a.s.id - b.s.id)[0]; if (!best) { e.slamT = 0.5; return false; }
+    e.aim = { r: best.s.r, c: best.s.c }; e.warnT = M.warn; game.emit('mountainWarning', { ...e.aim, reach: M.r, secs: M.warn }); return false;
   },
   hyperion(game, e, D) {
     const part = newPhase(game, e, D); if (!e.sky) turn(game, e, D, 'sun');

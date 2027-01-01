@@ -1,6 +1,6 @@
 # Level 5: The Storm
 
-Status: design proposal, 31 December 2026. Not approved and not built. The numbers were tried in a throwaway copy of the game, outside this project (section 10). Everything marked "guess" has not been tried at all.
+Status: designed on 31 December 2026 and built on 1 January 2027. The owner asked for levels to be built one after the other without approving each proposal first. The owner has not played it yet. Every number below is the one in the game. Where building changed a number, section 10 says why.
 
 ## 1. Summary
 
@@ -21,7 +21,7 @@ The Titans have fallen. Now Typhon comes, the storm monster. He steals Zeus's li
 2. The enemy uses one of your own weapons, and you can take it back in the middle of the fight.
 3. For a player with Zeus, a tower changes what it can do for a while. It is not lost.
 
-**Three decisions need the owner's approval:**
+**Three decisions the owner has not commented on yet:**
 
 1. The stolen lightning matters to everyone, not only to players with Zeus. Most players will not own him by then (section 5).
 2. Typhon comes three times, from three gates, with one health bar (section 6).
@@ -101,10 +101,10 @@ Values are written as in `src/data/enemies.js`, before the 3.8.
 | 1 | 18 infantry, 10 runners | | | 28 | 140 | 80 |
 | 2 | 12 infantry | 12 infantry, 4 Karkinoi | | 28 | 160 | 90 |
 | 3 | 6 heavies | 8 storm winds | 12 runners | 26 | 208 | 100 |
-| 4 | 4 Hydras | 12 infantry | 4 siege rams | 20 | 188 | 120 |
+| 4 | 4 Hydras | 4 siege rams | 12 infantry | 20 | 188 | 120 |
 | 5 | 14 infantry, 4 heavies | 6 storm winds | 2 Hydras | 26 | 214 | 130 |
-| 6 | 5 siege rams, 4 heavies | 10 harpies, 4 storm winds | 12 runners, 2 Hydras | 37 | 318 | 140 |
-| 7 | Typhon | 10 infantry | 6 harpies, 3 heavies | 20 | 134 | Level reward |
+| 6 | 4 heavies | 4 siege rams, 10 harpies, 4 storm winds | 12 runners, 2 Hydras | 36 | 306 | 140 |
+| 7 | Typhon | 10 infantry, 8 siege rams, 4 heavies | 6 harpies, 3 heavies | 32 | 286 | Level reward |
 
 The coins for a Hydra count her two heads.
 
@@ -118,25 +118,28 @@ Start times and gaps, in the form the level files use (seconds):
 | 4 | Hydras at 0 gap 2.5; infantry at 3 gap 0.7; rams at 6 gap 2 |
 | 5 | infantry at 0 gap 0.7; Hydras at 2 gap 3; heavies at 4 gap 1.8; winds at 8 gap 0.8 |
 | 6 | rams at 0 gap 1.8; heavies at 3 gap 1.6; runners at 4 gap 0.45; harpies at 6 gap 0.5; Hydras at 8 gap 3; winds at 14 gap 0.8 |
-| 7 | infantry at 0 gap 0.8; Typhon at 5; heavies at 8 gap 2; harpies at 12 gap 0.8 |
+| 7 | infantry at 0 gap 0.8; Typhon at 5; southern heavies at 8 gap 2; rams at 9 gap 2; northern heavies at 10 gap 2; harpies at 12 gap 0.8 |
 
 - Wave 1 is a warm-up.
 - Waves 2 and 3 open one gate each.
 - Wave 4 teaches the Hydra.
 - Wave 5 uses all three sides with everything taught so far.
 - Wave 6 is played without Zeus's lightning. It is the hardest wave before the boss.
+- Siege rams come from the north from wave 4 on. They walk through walls, so a strong maze in the west does not stop them. That is what asks a player to defend the north.
 
-At most 37 enemies come in one wave. Heads can add a few. That is close to the largest wave of level 4, so phones should cope.
+At most 36 enemies come in one wave. Heads can add a few. That is close to the largest wave of level 4, so phones should cope.
 
 ### What the notes say before each wave
 
-1. "The Titans are beaten. The Earth is angry, and something is waking."
-2. "The north gate opens. Crabs come with the soldiers."
-3. "The south gate opens too. Storm winds fly over and blow your towers off aim."
-4. "Hydras. Kill one and two heads crawl on, unless she is on fire."
-5. "All three gates. The sky is getting darker."
-6. "Typhon has stolen the lightning! Until you win it back, bolts will strike your towers. Do not let them stand close together."
-7. "Typhon comes three times: from the west, the north and the south. Delphyne guards the lightning. Shoot her down to win it back."
+Level 4 was lost by nearly everyone who left his base as it was, and its first note did not say so plainly. So each note here names the sides and what to do.
+
+1. "The last battle comes from three sides. This wave is from the west only, then the north gate opens, then the south gate. Moving is free, so spread your towers now: every side needs some, close to Olympus."
+2. "The north gate opens in this wave: crabs and soldiers from the north, soldiers from the west. Put towers on the north side now."
+3. "The south gate opens too: runners from the south, heavies from the west. Storm winds from the north blow every tower they fly past off aim, so do not build in one straight line."
+4. "Siege rams from the north break through walls, so put towers on the north side. Hydras come from the west, soldiers from the south. Kill a Hydra and two heads crawl on, unless she is on fire."
+5. "All three sides: soldiers and heavies from the west, storm winds from the north, Hydras from the south. Cover the side where you have the fewest towers."
+6. "Typhon has stolen the lightning! Bolts will strike your towers and jump up to 2 squares. Move your best towers 3 squares apart. Rams and harpies come from the north, runners and Hydras from the south, heavies from the west."
+7. "Typhon comes from the west, then the north, then straight at Olympus from the south. Rams and heavies march from the north, so make that side strong. Shoot Delphyne in the south to win the lightning back."
 
 ## 5. The stolen lightning
 
@@ -169,8 +172,8 @@ Counter: leave more than 2 squares between towers. Then a bolt hits one tower, n
 ### What a player with Zeus sees
 
 - His Zeus towers go grey. They are not destroyed, and they can still be moved, repaired and upgraded.
-- **Zeus fights on with his sickle.** In Apollodorus he uses one against Typhon at close quarters. He hits one enemy within 2 squares for 60% of his usual damage (24 at level 1, not 40), at his usual speed. No jumps and no stun.
-- The panel says: "His lightning is stolen. He gets it back in the last wave. Until then he fights up close."
+- **Zeus fights on with his sickle.** In Apollodorus he uses one against Typhon at close quarters. He hits one enemy within 2.5 squares for twice his usual damage (80 at level 1), at his usual speed. No jumps and no stun.
+- The panel says: "His lightning is stolen. He gets it back in the last wave. Until then he fights up close with his sickle."
 - Storm Surge does not work in this time, because it needs lightning.
 - Selling pays half, as always. Before selling a grey Zeus the game asks once more: "He gets his lightning back. Sell him anyway?"
 - When the lightning returns, every Zeus tower has all its power back at once.
@@ -204,7 +207,7 @@ It is free, it is gone after the level, and it is not a new kind of tower. It us
 
 ### The fight
 
-20,000 health, 0.65 squares a second, 80 damage every 1.6 seconds to what he strikes by hand. Slows work half as well on him. Ares hits him harder.
+17,000 health, 0.65 squares a second, 80 damage every 1.6 seconds to what he strikes by hand. Slows work half as well on him. Ares hits him harder.
 
 He has one health bar with two marks on it, at 65% and 30%. Each part ends when his health reaches the mark. Damage beyond the mark is lost, so no part can be skipped.
 
@@ -217,7 +220,7 @@ He has one health bar with two marks on it, at 65% and 30%. Each part ends when 
 ### Step by step
 
 1. **He arrives in the west**, 5 seconds into the wave. The first bolt is marked 4 seconds later.
-2. **At 65% he breaks away.** He turns into a cloud and is gone for **5 seconds**. Nobody can hit him. An arrow shows the gate he will use, and the new route is drawn. This is the time to repair and to place a tower.
+2. **At 65% he breaks away.** He turns into a cloud and is gone for **5 seconds**. Nobody can hit him. A violet arrow shows the gate he will use, and his way is drawn in the same colour. This is the time to repair and to place a tower.
 3. **He comes down in the north.** Three seconds later, four storm winds fly from the north gate, and Delphyne walks in from the south.
 4. **Delphyne** follows the maze to Olympus and hits towers she passes. She has her own health bar with a lightning sign on it. Kill her and the lightning comes back at once.
 5. **At 30% he breaks away again**, for 5 seconds. If Delphyne still lives, Hermes and Pan bring the lightning back now. She fights on, and she must still be killed to win.
@@ -225,7 +228,7 @@ He has one health bar with two marks on it, at 65% and 30%. Each part ends when 
 7. **He comes from the south, straight at Olympus**, and throws mountains.
 8. **He falls.** The temple throws one last bolt, and Etna comes down on him.
 
-**The mountain.** He picks the place within 6 squares where most towers stand close together. A dark circle with a radius of 1.5 squares grows there for **2.5 seconds**. Then every wall and tower in it takes 150 damage. There is no stun. He keeps walking while he throws. An Archer Post at level 1 has exactly 150 health, so an unhurt one is destroyed by one mountain and one at level 2 survives (188 health). Rebuilding costs 60%, as always.
+**The mountain.** He picks the place within 6 squares where most towers stand close together. A dark circle with a violet edge and a radius of 1.5 squares grows there for **2.5 seconds**. Then every wall and tower in it takes 150 damage. There is no stun. He keeps walking while he throws. An Archer Post at level 1 has exactly 150 health, so an unhurt one is destroyed by one mountain and one at level 2 survives (188 health). Rebuilding costs 60%, as always.
 
 If Typhon reaches Olympus in part 1 or 2, he hits it until his health reaches the mark. Then he goes away as usual. So a weak side costs Olympus health, but does not lose the level by itself.
 
@@ -269,8 +272,8 @@ Each part looks back at an earlier fight: a stunning attack and a helper to kill
 
 ## 8. Economy, rewards and what carries over
 
-- Starting coins: 300. Before the boss wave 2,188 coins are available in all: 300 at the start, 1,228 from kills and 660 in bonuses. Level 4 gives 1,898.
-- A base that beats level 4 is worth about 4,800 to 5,000 coins on the test bases, and about 6,700 after level 5.
+- Starting coins: 300. Before the boss wave 2,176 coins are available in all: 300 at the start, 1,216 from kills and 660 in bonuses. Level 4 gives 1,898.
+- A base that beats level 4 is worth about 3,400 to 5,300 coins on the test bases. After level 5 a common one is worth about 5,500 and one with rarer gods about 6,700.
 - The bonuses are the same in total as in level 4. A first version paid 900 and the level became too easy.
 - Box price stays at 80. Level 5 sells its own 3 boxes.
 
@@ -294,17 +297,17 @@ The level opens after the first win over Cronus. After a loss the base is as it 
 
 | Lost in wave | Tip |
 |---|---|
-| 1 | "Move your towers before wave 1. It is free, and all three gates will open." |
-| 2 | "The north gate is open. Put towers where its route meets the western one." |
-| 3 | "Storm winds stop every tower they fly past. Do not put all towers in a straight line from the north gate." |
-| 4 | "A Hydra leaves two heads. Keep towers near Olympus for them, or use Hephaestus." |
-| 5 | "Three gates are open. Lead the routes together near Olympus." |
-| 6 | "The stolen lightning jumps between towers less than 2 squares apart. Give your best towers room." |
-| 7, part 1 | "Typhon starts in the west. A longer maze there gives your towers more time." |
-| 7, part 2 | "Shoot Delphyne down to win the lightning back. She walks in from the south while Typhon comes from the north." |
-| 7, part 3 | "At the end Typhon walks straight at Olympus from the south. Put your strongest towers near that line." |
+| 1 | "This wave comes from the west only. Move towers from the south to the west side before you start. Moving is free." |
+| 2 | "The north gate is open now. Put towers where the northern route meets the western one." |
+| 3 | "Runners come from the south and storm winds from the north. Keep towers on both sides, and not all in one straight line." |
+| 4 | "Rams from the north walk through your walls, so only towers stop them. A Hydra leaves two heads: keep towers near Olympus for them." |
+| 5 | "Three gates are open. Put your towers near Olympus, where all three routes meet." |
+| 6 | "The stolen lightning jumps between towers up to 2 squares apart. Move your best towers 3 squares away from each other, and keep some on the north side for the rams." |
+| 7, part 1 | "Typhon starts in the west while rams and heavies come from the north. Move towers to the north side of Olympus, and keep a long maze in the west." |
+| 7, part 2 | "Shoot Delphyne down to win the lightning back. She walks in from the south while Typhon comes from the north, so cover both sides." |
+| 7, part 3 | "At the end Typhon walks straight at Olympus from the south, through walls. Put your strongest towers near that line, and not all in one place." |
 
-One tip for each part of the last wave is new. Today a level has one tip per wave.
+One tip for each part of the last wave is new. The other levels have one tip per wave.
 
 ## 9. Myth
 
@@ -335,7 +338,7 @@ The gameplay draft puts Typhon after the Titans. That is right.
 
 ### By hand
 
-**What he takes.** Part 1: 7,000. Part 2: 7,000. Part 3: 6,000 / 1.25 = 4,800. Together **18,800 damage**.
+**What he takes.** Part 1: 5,950. Part 2: 5,950. Part 3: 5,100 / 1.25 = 4,080. Together **15,980 damage**.
 
 **How long you have**, with no maze at all:
 
@@ -348,71 +351,85 @@ The gameplay draft puts Typhon after the Titans. That is right.
 
 After that he hits Olympus: 80 damage every 1.6 seconds is 50 a second. That gives 20 seconds more with 1,000 health, 26 with 1,300 and 34 with 1,700, shared between the three parts.
 
-**What you need:** 18,800 / (64 + 26) = 209 damage a second with one Olympus upgrade, or 18,800 / 98 = 192 with both. A maze that adds 10 squares to the west and north routes adds 31 seconds, which brings it to 18,800 / 129 = 146 with both upgrades.
-
-**What bases do.** Measured as health taken divided by time, half of the runs above and half below:
-
-| | Part 1 | Part 2 |
-|---|---|---|
-| Mixed gods with Zeus | 7,000 / 24.8 = 282 a second | 7,000 / 34.3 = 204 |
-| Only common gods | 7,000 / 28.4 = 246 | 7,000 / 43.2 = 162 |
-
-- **With Zeus:** part 1 is over before he reaches Olympus. In part 2 he reaches it for about 11 seconds and does about 600 damage. That leaves enough for part 3.
-- **Common:** part 1 costs about 270 Olympus health and part 2 about 1,080. Part 3 needs 4,800 / 200 = 24 seconds, and he walks for 15, so it costs about 450. Together 1,800. Olympus has at most 1,700. **So an average common plan just fails, and a good one just wins.** What helps most is the north: 10 more squares of route there save about 750 health.
-
-The value of 200 a second in part 3 is a guess.
+**What you need:** 15,980 / (64 + 26) = 178 damage a second with one Olympus upgrade, or 15,980 / 98 = 163 with both. A maze that adds 10 squares to the west and north routes adds 31 seconds, which brings it to 15,980 / 129 = 124 with both upgrades. The rams and heavies from the north take some of that fire.
 
 **The temple's lightning** adds 78 / 1.8 = 43 a second against Typhon near Olympus. Over 25 seconds that is about 1,000 damage. It does not decide the fight, but it can be seen.
 
-**Delphyne:** 3,000 health. She walks 13 squares at 0.8, which takes 16 seconds, and near Olympus she takes much of the fire. At 150 damage a second (a guess, from a run where she fell after about 20 seconds) she is dead in 20. In the tests she fell before the end of part 2 in 226 of 265 runs with Zeus, and in 35 of 35 common ones. So Hermes and Pan are rarely needed.
+### How the built game was tested
 
-### In the test copy
+335 bases that had won levels 1 to 3 went through the finished level 4 with planned tries. 326 won it. Each kept its **first** win, so weak bases stay in the test. They are worth 3,431 to 5,334 coins, and 171 have only common gods. No fragments were used and no boxes were bought.
 
-An automatic player took bases through levels 1 to 4 and tried level 5 with 5 or 6 random ways to spend the coins. Level 3 was used as it was built on the afternoon of 31 December, level 4 as in its proposal. Level 4 was changed while it was built (Cronus has 10,000 health, ordinary enemies 2.1 times), so these runs must be repeated before level 5 is built. No fragments were used and no boxes were bought.
+Kinds of player:
 
-| | Random plans that win | Bases with a winning plan |
+- **Nothing:** the base as it was, no spending, no moves, no repairs in a wave.
+- **Moves only:** the planned moves below, and no spending.
+- **Upgrades only:** every tower to level 2.
+- **Scattered:** the coins go to random places within 6 squares of the west side of Olympus.
+- **Planned:** towers that see only one of the three ways move to where they see two, near Olympus, and most of the coins go to such places. Within that the choices are random.
+
+| Runs that win | All | Only common gods | Rare and Epic gods | With Zeus | Another Legendary |
+|---|---|---|---|---|---|
+| Nothing (4 runs for each base) | 1.4% (18 of 1,304) | 0% (0 of 684) | 6% (17 of 264) | 1% (1 of 192) | 0% (0 of 164) |
+| Moves only | 5% (21 of 463) | 2% (5 of 245) | 7% (7 of 98) | 8% (5 of 64) | 7% (4 of 56) |
+| Upgrades only | 4% (20 of 463) | 2% (4 of 245) | 9% (9 of 98) | 3% (2 of 64) | 9% (5 of 56) |
+| Scattered | 11% (53 of 463) | 1% (3 of 245) | 22% (22 of 98) | 19% (12 of 64) | 29% (16 of 56) |
+| **Planned** | **27%** (125 of 463) | **17%** (42 of 245) | 36% (35 of 98) | 36% (23 of 64) | 45% (25 of 56) |
+
+**Common bases with a winning plan in 16 tries**, all 171 of them:
+
+| | Bases | Runs |
 |---|---|---|
-| Rare and Epic gods, no Legendary (60 bases) | 87% (312 of 360) | 60 of 60 |
-| With Zeus (53 bases) | 72% (192 of 265) | 49 of 53 |
-| Only common gods (7 bases) | 23% (8 of 35) | 3 of 7 |
-| Spending nothing, all of the above | 28% (34 of 120) | |
+| Planned | **58%** (99 of 171) | 19% (515 of 2,736) |
+| Scattered | 11% (19 of 171) | 1.5% (41 of 2,736) |
 
-Most losses were against Typhon. A run takes about 7 minutes, with full breaks between waves.
+For comparison, planned tries win 64% in level 4, and 175 of its 178 common bases have a winning plan. So level 5 is clearly harder.
 
-**This is not balanced yet.** Players with Rare and Epic gods win too often for a last level, and common gods alone win too rarely. More health for Typhon does not solve it: with 22,000 the common plans fell to 2 of 25. The gap between the two grows from level to level, because each base carries its strength forward. See section 11.
+**The bases that win without doing anything.** 6 of 326, five of them with Rare towers and one with Zeus. The four that win most often have 12 to 19 Artemis towers that reach every side. Making them lose too would need numbers that no common base can beat.
 
-**Does the theft matter?**
+**Scripted players.** Five styles win 5 runs of 5: common gods, archers alone (both without fragments), a maze with Zeus, mixed gods with Zeus, and the same mixed base with Athena in every place where it had Zeus. They also won all 240 runs in which waves were started early or late and the player looked at the field more or less often. The same five bases never win when they do nothing or build carelessly.
 
-| Version | Plans with Zeus that win | Rare and Epic, no Legendary | Common |
+**A weak common base.** The scripted common player arrives with a base worth 4,308 coins and many Tyche towers. Random planned tries never won with it (0 of 469). Eight searches that changed the last plan a little after each loss all found a win, after 3 to 60 improvements. So that player is not locked out, but he has to learn from his losses.
+
+### Does the theft matter?
+
+The same plan and the same seed in each version, 378 plans:
+
+| Version | All | Common | Rare and Epic | With Zeus | Another Legendary |
+|---|---|---|---|---|---|
+| No theft at all | 34% | 23% | 37% | 57% | 49% |
+| **As built** | **31%** | **21%** | **37%** | **42%** | **49%** |
+| Delphyne gives nothing back and the temple never throws lightning | 26% | 18% | 35% | 32% | 43% |
+
+Plans tried: 200 common, 78 Rare and Epic, 53 with Zeus, 47 another Legendary. Differences of a few points are too small to be sure of. What is clear: the theft costs a player with Zeus something, he still does as well as a player with Rare gods and better than one with common gods, and winning the lightning back helps everyone.
+
+Zeus and Athena in the same mixed base: 26 of 50 planned tries won with Zeus and 48 of 83 with Athena.
+
+### What changed while building, and why
+
+| What | Proposal | Built | Why |
 |---|---|---|---|
-| No theft at all | 80% (213 of 265) | 84% (152 of 180) | 17% (6 of 35) |
-| Theft, and the lightning is won back | 72% | 87% | 23% |
+| Typhon | 20,000 health | 17,000 | With the rams below, common bases won too rarely |
+| Wave 4 | Infantry north, rams south | Rams north, infantry south | Teaches the ram from the north early |
+| Wave 6 | 5 rams from the west | 4 from the north | The same |
+| Wave 7 | Nothing more from the north | 8 rams and 4 heavies as well | As proposed, 9% of bases won without doing anything. Rams ignore the western maze that those bases lean on, and a player who plans hardly feels them. More health, more damage or faster mountains hurt common bases more than idle ones |
+| Zeus without lightning | 60% damage within 2 squares | 200% within 2.5 squares | As proposed, owning him was a handicap: 28% of planned runs won, and 74% without the theft |
+| Notes and tips | Short and dark | Name the sides and what to do | Level 4 showed that players need it |
+| The whole base from above on the last win screen | Yes | Left out | The card covers the field on a phone. It can come with the final look |
 
-In a smaller run where the lightning never came back, plans with Zeus won 53% (92 of 175) and common plans 4% (1 of 25).
-
-So the theft costs a player with Zeus something, and winning the lightning back makes up for most of it. For a player without Zeus the theft and the prize about cancel out. The differences of 3 and 6 points are too small to be sure of.
-
-### Things the tests changed
-
-- The mountain first came in all three parts and changed nothing. It is now stronger, comes only in part 3, and each part has one main attack.
-- The cave on the map was dropped (section 3).
-- Typhon had 16,000 health and enemies 3 times theirs in an earlier version. More than nine plans in ten won, common gods included.
+More bonus coins were tried (790 and 900 in place of 660). They changed almost nothing, so the bonuses stayed.
 
 ### What the tests do not show
 
-- Only a few common bases reached this level in the test, so their numbers are rough.
-- The test bases came from strong level 1 and 2 bases. Typical players may arrive with less. The level 3 design says bases are worth 2,700 to 3,400 coins after that level. These were worth about 3,400.
-- Levels 3 and 4 may still change. Set 3.8 and 20,000 again after both are final.
-- Spending nothing still won some runs. Level 2 does not allow that. It has to be solved while building, in level 4 first.
-- Every test base with a Legendary god had Zeus. Poseidon or Hades without Zeus was not tried.
-- The scenes, the arrow at the next gate and the extra question before selling were not part of the test. The return of the lightning at the end of part 2 was.
-- Nobody has played it. The bolts, the change of gates and the grey Zeus need a hand test on a phone.
+- Nobody has played it by hand. Scripted players know the whole level before they start.
+- 42% of the common bases found no winning plan in 16 tries. A careful player does better than random tries, but how much better is not known.
+- The jump from level 4 is large. If it feels too hard, lower Typhon's health first: on 689 common plans, 17,000 health gives 20%, 16,000 gives 23% and 15,000 gives 26%. Bases that win with seed 1 without doing anything go from 4 to 7 and 8.
+- The bolts, the change of gates and the grey Zeus were checked on screenshots, not by a person in the middle of a fight.
 
 ## 11. Risks
 
 | Risk | Plan |
 |---|---|
-| **A strong base snowballs.** Each level adds about 1,500 coins of base, so good bases pull away from weak ones, and the last level is too easy for the first and too hard for the second | Decide this before setting the final numbers, and for levels 4 and 5 together. Two ways that need no new system: pay fewer coins in levels 4 and 5, or give common players more from fragments. The second needs a test with fragments, which none of these runs had |
+| **A strong base snowballs.** Each level adds about 1,500 coins of base, so good bases pull away from weak ones, and the last level is too easy for the first and too hard for the second | Rams from the north made it smaller: they hurt strong mazes more than common bases. It is still there: planned runs win 17% with common gods and 36 to 45% with others. None of these runs used fragments |
 | Players with Zeus feel cheated of their best card | He never goes away, still fights, and comes back in the best moment. The note tells them before the wave. If it still feels bad, let him keep his lightning in wave 6 and steal it only when Typhon arrives |
 | Players without Zeus do not understand why the lightning matters | The temple is robbed, not a tower. Test this with someone who does not own him |
 | Too much happens in part 2: Typhon, winds, Delphyne, bolts and other enemies | One new attack in each part. If it is still too much, drop the winds first |
@@ -434,7 +451,7 @@ Everything here uses what the game already has.
 
 A real "hard" setting is **not** part of this. The level files have one number for enemy health, but it leaves out the bosses, and there is no way to choose it on screen. It would be new work and a new decision.
 
-The last win screen: Typhon lies under Etna, the sky clears, and the player sees the whole base once from above, with its worth, the number of towers and the five best results.
+The last win screen: Typhon lies under Etna, the sky clears, and the player sees the worth of his base, the number of towers, the five best results and the short list of harder runs. The view from above is not built (section 10).
 
 ## 13. What building it involves
 
@@ -456,7 +473,7 @@ Rules:
 - He arrives at the north gate and then at the south gate, also when every route is closed.
 - The bolt marks three towers at most, each within 2 squares of the one before. Two towers 2.1 squares apart are never hit together.
 - The bolt never hits walls, rubble or Olympus.
-- During the theft a Zeus tower hits one enemy within 2 squares for 60% damage at every level. Before and after it has its normal values.
+- During the theft a Zeus tower hits one enemy within 2.5 squares for twice the damage at every level. Before and after it has its normal values.
 - Losing, leaving and starting again never leave Zeus towers grey.
 - Killing Delphyne ends the theft at once. If she lives, the end of part 2 ends it.
 - The level is not won while Delphyne lives.

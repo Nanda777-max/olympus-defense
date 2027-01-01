@@ -2,6 +2,7 @@
 // speed = squares per second, cd = seconds between hits. fly: over walls and towers. big: Ares deals more to them.
 // hunts: flies to the nearest tower below this share of health, and to Olympus when there is none. veil: towers only see it from this many squares away.
 // grip: holds the first attacking tower this close, so that it cannot shoot, and hurts it by squeeze a second. mini: a boss with a health bar of its own. frees: who it lets out below each share of health.
+// gust: stops every tower this close to her path for lull seconds, once each. splits: who crawls on from where she dies, unless she burns. guards: her death brings the stolen lightning back.
 // says: the Titan's lines when he arrives, on each new phase, and under his health bar.
 export const ENEMIES = {
   infantry: { name: 'Infantry', hp: 60,   speed: 1.6, dmg: 6,  cd: 1,   coins: 5,  path: 'open',   text: 'Follows the route.' },
@@ -12,6 +13,11 @@ export const ENEMIES = {
   ker:      { name: 'Ker',      hp: 60,   speed: 1.9, dmg: 14, cd: 1,   coins: 7,  path: 'direct', fly: true, hunts: 0.8, text: 'Flies to towers below 80% health.' },
   empousa:  { name: 'Empousa',  hp: 110,  speed: 1.4, dmg: 12, cd: 1,   coins: 9,  path: 'open', veil: 2.3, text: 'Towers only see her from 2 squares away.' },
   karkinos: { name: 'Karkinos', hp: 110,  speed: 1.0, dmg: 10, cd: 1.2, coins: 10, path: 'open', grip: 1.5, squeeze: 8, text: 'Holds one tower so that it cannot shoot.' },
+  wind:     { name: 'Storm wind', hp: 70, speed: 2.0, dmg: 8, cd: 1,   coins: 8,  path: 'direct', fly: true, gust: 1, lull: 2, text: 'Blows every tower she flies past off aim for 2 seconds.' },
+  hydra:    { name: 'Hydra',    hp: 240,  speed: 0.9, dmg: 16, cd: 1.2, coins: 14, path: 'open', hitsTowers: true, big: true, splits: { type: 'head', n: 2 }, text: 'Leaves two heads when she dies, unless she is on fire.' },
+  head:     { name: "Hydra's head", hp: 80, speed: 1.3, dmg: 8, cd: 1.2, coins: 3, path: 'open', text: 'Crawls on after the Hydra has fallen.' },
+  delphyne: { name: 'Delphyne', hp: 790,  speed: 0.8, dmg: 30, cd: 1.4, coins: 0,  path: 'open', hitsTowers: true, big: true, titan: true, mini: true, guards: true, phase2: 0, phase3: 0, text: 'Guards the stolen lightning.',
+    says: { arrives: 'She carries the lightning, from the south. Shoot her down', bar: ['She carries the lightning'] } },
   kampe:    { name: 'Kampê, the Jailer', hp: 1300, speed: 0.8, dmg: 40, cd: 1.4, coins: 60, path: 'open', hitsTowers: true, big: true, titan: true, mini: true, text: 'Lets out prisoners when she is hurt.',
     frees: [{ at: 0.66, type: 'harpy', n: 4, says: ['Kampê opens a door', 'Four harpies fly out'] }, { at: 0.33, type: 'heavy', n: 2, says: ['Kampê opens the last door', 'Two heavies come out'] }], opens: 1, phase2: 0.66, phase3: 0.33,
     says: { arrives: 'She guards Tartarus, and hits every tower she passes', bar: ['She opens a door of Tartarus at each mark', 'One more door to open', 'Bring her down to free the Cyclopes'] } },
@@ -41,4 +47,14 @@ export const ENEMIES = {
     says: { arrives: 'He swallows your most valuable tower near him', phases: ["Metis's drug works", 'Nothing fills him'], more: ['Everything he swallowed comes back. From now on he takes two towers at once', 'He is easier to hurt, and gives towers back sooner'], choke: ['He swallowed the stone', 'Your tower is safe, and he chokes for a moment'],
       // {t} a tower, {n} damage still needed
       wants: 'Cronus wants your {t}', aims: 'Raising his sickle against your {t}', drugged: "Metis's drug: he stands still", choking: 'Choking on the stone: he stands still', belly: '{n} more damage brings back your {t}', bar: ['He swallows the best tower within 3 squares', 'Hungrier: he takes two towers at once', 'Still takes two at once, but is easier to hurt'] } },
+  // He comes three times, and each time he leaves at his mark: a share of his health that no hit can take him below. gates: where each part starts, counted from 1. away: seconds he is gone in between.
+  // bolt: the stolen lightning, thrown at the tower nearest to him within reach and then on to others. mountain: where most towers stand together. helpers: who comes with part 2, late seconds after he lands.
+  typhon:   { name: 'Typhon, Father of Storms', hp: 17000, speed: 0.65, dmg: 80, cd: 1.6, coins: 0, path: 'open', big: true, boss: true,
+    marks: [0.65, 0.3], gates: [1, 2, 3], away: 5, slowed: 0.5, phase2: 0.65, phase3: 0.3, rush: 1.3, weak: 1.25,
+    bolt: { reach: 6, hits: 3, jump: 2, warn: 2, dmg: 60, stun: 4, first: 4, every: 8 }, mountain: { reach: 6, r: 1.5, warn: 2.5, dmg: 150, first: 2, every: 4 },
+    late: 3, helpers: [{ type: 'wind', n: 4, gap: 0.8, gate: 2 }, { type: 'delphyne', n: 1, gap: 0, gate: 3 }],
+    says: { coming: 'Typhon comes from the west first', arrives: 'He comes from the west and throws your lightning',
+      // {g} a side, {s} seconds to go
+      leaves: ['Typhon is gone. Next: {g}', { north: 'He lands there in 5 seconds. Repair now', south: 'From there straight at Olympus. Repair now' }], lands: [['Typhon is back, from the north', 'Shoot Delphyne in the south to win the lightning back'], ['Typhon is back, from the south', 'He ate the fruit of the Fates: faster, but easier to hurt']],
+      gone: 'Gone. He lands in the {g} in {s}s', bolt: 'Lightning is about to strike', aims: 'Throwing a mountain at the dark circle', bar: ['Part 1, from the west: he throws the stolen lightning', 'Part 2, from the north: shoot Delphyne in the south', 'Part 3, from the south: straight through walls'], free: 'Part 2, from the north: his lightning is gone' } },
 };

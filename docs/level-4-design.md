@@ -122,11 +122,11 @@ Start times and gaps, in the form the level files use (seconds):
 
 ### What the notes say before each wave
 
-1. "The rocks in the middle are gone and the north gate is shut. Moving is free, so bring your northern towers back. The south gate opens in the next wave."
+1. "The rocks in the middle are gone and the north gate is shut. Moving is free, so move your northern towers to the south side. The south gate opens in the next wave, and Cronus will come that way."
 2. "Giant crabs come next. A crab holds one tower so it cannot shoot. Kill the crab to free it."
 3. "Heavies from the west, harpies above, soldiers from the south."
 4. "Kampê comes from the south. She guards the prison of Tartarus, and she opens its doors when she is hurt."
-5. "Everything at once. After this comes Cronus, from the south."
+5. "Everything at once, most of it from the south. After this comes Cronus, the same way."
 6. "Cronus swallows your most valuable tower near him. Hurt him and he gives it back. Rhea has left you one stone."
 
 ## 5. Cronus
@@ -251,7 +251,7 @@ Level 4 opens after the first win over Hyperion.
 
 | Lost in wave | Tip |
 |---|---|
-| 1 | "The north gate is shut now. Move the towers that guarded it. Moving is free." |
+| 1 | "The north gate is shut now. Move the towers that guarded it to the south side. Moving is free." |
 | 2 | "A crab holds one tower. Let a second tower cover the first, so it can shoot the crab." |
 | 3 | "Soldiers come from the south while heavies come from the west. Put towers where both routes meet." |
 | 4 | "Kampê walks in from the south. Build there now: Cronus comes the same way." |
