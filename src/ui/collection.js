@@ -1,7 +1,7 @@
 // The collection: every tower, its cards and fragments, the box, its odds and guarantees, and the reveal.
 import { TOWERS, KINDS } from '../data/towers.js';
 import { PRICES } from '../data/economy.js';
-import { ODDS, CARDS, DUPES, PITY, BOX, RARITIES, TITANS, UNIVERSAL } from '../data/boxes.js';
+import { ODDS, CARDS, DUPES, PITY, BOX, RARITIES, TITANS, UNIVERSAL, LAURELS } from '../data/boxes.js';
 import { unlocked, need, due, canSwap } from '../sim/boxes.js';
 import { LEVELS } from '../data/levels.js';
 import { strip, LAND } from './reel.js';
@@ -25,17 +25,16 @@ function card(k, c, busy) {
 export const swapLabel = (k, sure = false) => (sure ? `Tap again to spend ${UNIVERSAL.price[TOWERS[k].rarity]} on a ${TOWERS[k].name} card` : `Swap ${UNIVERSAL.price[TOWERS[k].rarity]} Universal Fragments for a card`);
 // from: { game } inside a level, or null in the menu. Returns what the box buttons may do.
 export function offers(c, game) {
-  const busy = game && !game.resting ? 'Boxes can only be opened between waves' : '', price = `${BOX.price} coins`;
+  const busy = game && !game.resting ? 'Boxes can only be opened between waves' : '', short = BOX.price - c.laurels, more = `${plural(short, 'more laurel')} needed`;
   const free = { ok: c.boxes > 0 && !busy, why: busy, label: `Open a free box (${c.boxes})` };
-  if (game) { const can = game.can({ type: 'buyBox' }); return { free, buy: { ok: can.ok, why: busy || (can.ok ? '' : can.reason), label: `Buy a box: ${price}`, note: !game.paysBoxes ? '' : `This level has ${game.boxStock} of its ${BOX.perLevel} boxes left to sell. You can spend ${game.boxCoins} coins on boxes, as only coins earned in this level count. You have ${Math.floor(game.coins)}.` } }; }
-  return { free, buy: { ok: c.coins >= BOX.price, why: c.coins >= BOX.price ? '' : 'Not enough coins in the treasury', label: `Buy a box: ${price}`, note: `Treasury: ${c.coins} coins. Coins left after a win go here, and only buy boxes. A level you have won before adds at most ${BOX.perReplay} each time. These do not count towards the ${BOX.perLevel} a level sells.` } };
+  return { free, buy: { ok: short <= 0 && !busy, why: busy || (short > 0 ? more : ''), label: `Buy a box: ${BOX.price} laurels`, note: `Win laurels by winning levels: ${LAURELS.first} to ${LAURELS.first + LAURELS.health} the first time, then ${LAURELS.daily} a day for each level you have beaten. Up to ${LAURELS.wait} missed days wait for you. Coins stay in the level and do not buy boxes.` } };
 }
 export const chestLabel = (titan) => `Open ${TITANS[titan].name}'s Titan Chest`;
 export function drawCollection(c, game, titans = []) {
   const o = offers(c, game), d = due(c), n = KINDS.filter((k) => unlocked(c, k)).length;
   $('count').textContent = `${n} of ${KINDS.length} towers unlocked`; $('colBack').textContent = game ? 'Back to the level' : 'Menu';
   for (const [id, b] of [['openFree', o.free], ['openBuy', o.buy]]) { $(id).textContent = b.label; $(id).disabled = !b.ok; } $('openFree').classList.toggle('go', o.free.ok); $('openBuy').classList.toggle('go', !o.free.ok && o.buy.ok);
-  $('boxNote').textContent = o.buy.note; $('boxWhy').textContent = o.buy.why || (o.free.ok ? '' : o.free.why);
+  $('boxLaurels').textContent = plural(c.laurels, 'laurel'); $('boxNote').textContent = o.buy.note; $('boxWhy').textContent = o.buy.why || (o.free.ok ? '' : o.free.why);
   const t = el('table', {}, el('tr', {}, ...['Rarity', 'Chance', 'Cards to unlock', 'Fragments per duplicate'].map((x) => el('th', { textContent: x })))); for (const r of RARITIES) t.append(el('tr', { className: r }, el('td', { textContent: cap(r) }), el('td', { textContent: `${ODDS[r]}%` }), el('td', { textContent: String(CARDS[r]) }), el('td', { textContent: String(DUPES[r]) })));
   const pity = (r, words) => el('div', { className: `pity ${r}` }, el('span', { textContent: d[r] ? `${words} guaranteed after ${plural(d[r], 'more box', 'more boxes')}` : `Next box: ${words} guaranteed` }), meter(PITY[r] - d[r], PITY[r]));
   const lucky = Math.round((ODDS.legendary / (ODDS.epic + ODDS.legendary)) * 100); $('odds').replaceChildren(t, pity('epic', 'Epic or better'), pity('legendary', 'Legendary'), el('p', { className: 'small', textContent: `A guaranteed "Epic or better" card has a ${lucky}% chance of being Legendary.` }), ...(c.starters > 0 ? [el('p', { className: 'small', textContent: `Your next ${plural(c.starters, 'free box is a starter box', 'free boxes are starter boxes')}. A Common card in one is a tower you do not have yet, while there is one.` })] : []));

@@ -7,7 +7,6 @@ import { hurtEnemy } from '../src/sim/combat.js';
 import { LEVEL1 } from '../src/data/level1.js';
 import { LEVEL2 } from '../src/data/level2.js';
 import { ENEMIES } from '../src/data/enemies.js';
-import { BOX } from '../src/data/boxes.js';
 import { run, seen, round1, build, FRAGS } from './helpers.mjs';
 const make = (opts = {}) => { const { coins, ...rest } = opts, g = new Game({ level: LEVEL2, fragments: { ...FRAGS }, ...rest }); if (coins !== undefined) g.coins = coins; return g; };
 const wave = (g, n = 1) => { g.phase = 'wave'; g.wave = n; g.queue = []; return g; };
@@ -34,9 +33,9 @@ test('during a wave a tower may stand on neither route', () => { const g = wave(
 test('closing one gate is noticed even when the other stays open', () => {
   const g = make({ coins: 999 }); g.phase = 'break'; g.wave = 1; for (const [r, c] of [[12, 8], [12, 10]]) build(g, 'wall', r, c); assert.equal(g.route().closed, 0); const next = g.preview('wall', 11, 9); assert.equal(next.closed, 1); assert.equal(next.sealed, true); build(g, 'wall', 11, 9); assert.deepEqual(g.route().routes.map((w) => w.sealed), [false, true]);
 });
-test('what stood on the south gate comes back as coins and fragments, and buys no boxes', () => {
+test('what stood on the south gate comes back as coins and fragments', () => {
   const base = { olympus: 1, structs: [{ kind: 'zeus', r: 12, c: 9, level: 3, spent: 464 }, { kind: 'wall', r: 3, c: 3, level: 1, spent: 3 }] }, g = make({ base, fragments: { zeus: 1 } });
-  assert.equal(g.structs.size, 1); assert.equal(g.coins, 250 + 464); assert.equal(g.fragments.zeus, 11); assert.equal(g.used.zeus, -10); assert.equal(g.boxCoins, 0); assert.ok(g.events.some((e) => e.type === 'cleared'));
+  assert.equal(g.structs.size, 1); assert.equal(g.coins, 250 + 464); assert.equal(g.fragments.zeus, 11); assert.equal(g.used.zeus, -10); assert.ok(g.events.some((e) => e.type === 'cleared'));
 });
 
 test('harpies fly over a closed wall and break nothing', () => {
@@ -68,4 +67,3 @@ test('below 30% the spear comes every 3 seconds and he takes 20% more damage', (
 });
 test('Hades raises no Titan, so no Menoetius either', () => { const g = wave(make()); g.place('hades', 6, 6); const m = still(g, 'menoetius', 6, 7); hurtEnemy(g, m, 9999); assert.equal(g.shades.length, 0); });
 test('the level is won when Iapetus, Menoetius and the rest are dead', () => { const g = wave(make(), 4), e = spawn(g, 'iapetus'); hurtEnemy(g, e, 1200); run(g, 0.05); hurtEnemy(g, e, 99999); run(g, 0.1); assert.equal(g.phase, 'wave'); for (const x of g.enemies) hurtEnemy(g, x, 9999); run(g, 0.1); assert.equal(g.phase, 'won'); });
-test('three boxes are for sale in level 2 as well', () => { const g = make(); g.earn(500); for (let i = 0; i < BOX.perLevel; i++) assert.ok(g.command({ type: 'buyBox' }).ok); assert.equal(g.command({ type: 'buyBox' }).ok, false); });

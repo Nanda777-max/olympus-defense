@@ -33,17 +33,16 @@ export const NEXT = {
   openMix: [up(5, 14), up(5, 15), t('poseidon', 9, 16), t('zeus', 8, 11), up(5, 15), up(7, 14), t('poseidon', 9, 15), up(5, 13), t('zeus', 7, 12), up(7, 15), t('ares', 4, 13), t('archer', 7, 10), up(7, 10)],
 };
 
-// boxes: how many reward boxes this player also buys, as soon as they can
-export function play(plan, { seed = 1, level = LEVEL1, base = null, coins = level.coins, boxes = 0, frags = FRAGS, trace } = {}) {
+export function play(plan, { seed = 1, level = LEVEL1, base = null, coins = level.coins, frags = FRAGS, trace } = {}) {
   const g = new Game({ level: { ...level, coins }, base, seed, fragments: { ...frags } }), list = plan.slice(); let started = false, wasBreak = false;
-  const shop = () => { while (boxes > 0 && g.command({ type: 'buyBox' }).ok) boxes--; while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built|fragments/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
+  const shop = () => { while (list.length) { const res = g.can(list[0]); if (!res.ok) { if (/coins|wave|route|enemy|built|fragments/.test(res.reason) && !/already/.test(res.reason)) return; throw new Error(`${JSON.stringify(list[0])}: ${res.reason}`); } g.command(list.shift()); } };
   const mend = () => { for (const s of [...g.structs.values()]) { if (s.rubble) g.command({ type: 'rebuild', r: s.r, c: s.c }); else if (s.hp < s.max / 2) g.command({ type: 'repair', r: s.r, c: s.c }); } };
   while (!g.over && g.tick < 900 / DT) {
     if (g.tick % 15 === 0) { if (g.phase === 'break' && !wasBreak) { mend(); trace?.(g); } wasBreak = g.phase === 'break'; shop(); }
     if (!started) { started = true; g.command({ type: 'startWave' }); }
     g.step(); g.events.length = 0;
   }
-  return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0, earned: g.earned, boxes: boxes, base: g.exportBase() };
+  return { phase: g.phase, wave: g.wave + 1, olympus: Math.round(g.olympus.hp), coins: g.coins, secs: Math.round(g.tick * DT), bought: plan.length - list.length, boss: g.boss ? Math.round(g.boss.hp) : 0, earned: g.earned, base: g.exportBase() };
 }
 
 // Holds the enemy at one closed column of walls, with archers right behind it, and repairs whatever is scratched all through the wave.

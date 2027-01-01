@@ -4,7 +4,7 @@ import { openBox, buyBox, unlocked, due } from '../src/sim/boxes.js';
 import { rng } from '../src/sim/rng.js';
 import { ODDS, PITY, CARDS, DUPES, UNLOCK_FRAGMENTS, BOX } from '../src/data/boxes.js';
 import { TOWERS, KINDS } from '../src/data/towers.js';
-const fresh = (boxes) => ({ cards: {}, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes, coins: 0 });
+const fresh = (boxes) => ({ cards: {}, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes, laurels: 0 });
 const fixed = (...n) => () => n.shift(); // a dice roll we choose
 
 test('the numbers match the brief', () => {
@@ -36,5 +36,5 @@ test('a card for an unlocked tower always becomes fragments', () => {
   const d = fresh(3000), rand = rng(4); while (d.boxes) { const before = JSON.stringify([d.cards, d.fragments]); openBox(d, rand); assert.notEqual(JSON.stringify([d.cards, d.fragments]), before); }
 });
 test('no boxes or too few coins: nothing opens and nothing is taken', () => {
-  const c = fresh(0); assert.equal(openBox(c, rng(1)), null); c.coins = BOX.price - 1; assert.equal(buyBox(c, rng(1)), null); assert.equal(c.coins, BOX.price - 1); c.coins = BOX.price + 5; assert.ok(buyBox(c, rng(1))); assert.equal(c.coins, 5); assert.equal(c.boxes, 0);
+  const c = fresh(0); assert.equal(openBox(c, rng(1)), null); c.laurels = BOX.price - 1; assert.equal(buyBox(c, rng(1)), null); assert.equal(c.laurels, BOX.price - 1); c.laurels = BOX.price + 5; assert.ok(buyBox(c, rng(1))); assert.equal(c.laurels, 5); assert.equal(c.boxes, 0);
 });

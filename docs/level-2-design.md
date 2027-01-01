@@ -1,5 +1,7 @@
 # Level 2: The Piercer
 
+> Since January 2027 boxes cost laurels, not coins. Where this page speaks of buying boxes with coins, or of the treasury, see [collection-design.md](collection-design.md).
+
 Status: approved and built locally on 31 December 2026. Nobody has play-tested it by hand yet. The numbers were first tested in a throwaway copy of the game, outside this project.
 
 ## 1. Summary

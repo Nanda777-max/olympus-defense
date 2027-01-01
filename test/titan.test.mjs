@@ -8,7 +8,7 @@ import { RARITIES, DUPES } from '../src/data/boxes.js';
 import { LEVEL1 } from '../src/data/level1.js';
 import { make } from './helpers.mjs';
 import { chanceBy, firstBy } from './odds.mjs';
-const col = (chests = ['atlas']) => ({ cards: {}, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: 0, coins: 0, chests });
+const col = (chests = ['atlas']) => ({ cards: {}, fragments: {}, sinceEpic: 0, sinceLegendary: 0, boxes: 0, laurels: 0, chests });
 const fixed = (...n) => () => n.shift(), disk = (text) => ({ getItem: () => text, setItem(k, v) { this.last = v; } });
 const good = (b) => RARITIES.indexOf(b.rarity) >= 1;
 
@@ -26,11 +26,11 @@ test('chest cards follow the normal rules: repeats become fragments and each car
 });
 test('no chest, nothing opens', () => { const c = col([]); assert.equal(openChest(c, rng(1)), null); assert.deepEqual(c.cards, {}); });
 
-test('the first win pays a box and the Titan Chest; later wins pay coins only', () => {
+test('the first win pays a box and the Titan Chest; later wins on the same day pay nothing', () => {
   const s = fresh(), win = (opts) => { const g = make(opts); g.earn(50); return bankWin(s, g); };
-  assert.deepEqual(win(), { kept: true, boxes: 1, chest: 'atlas', coins: 50 }); assert.equal(s.collection.boxes, 4); assert.deepEqual(s.collection.chests, ['atlas']);
-  assert.deepEqual(win(), { kept: false, boxes: 0, chest: null, coins: 50 }); assert.deepEqual(win({ paysBoxes: false }), { kept: false, boxes: 0, chest: null, coins: LEVEL1.replayCoins });
-  assert.equal(s.collection.boxes, 4); assert.deepEqual(s.collection.chests, ['atlas']); assert.equal(s.collection.coins, 100 + LEVEL1.replayCoins); assert.equal(s.wins, 3);
+  assert.deepEqual(win(), { kept: true, first: true, boxes: 1, chest: 'atlas', laurels: 16, health: 4, days: 0 }); assert.equal(s.collection.boxes, 4); assert.deepEqual(s.collection.chests, ['atlas']);
+  for (let i = 0; i < 2; i++) assert.deepEqual(win(), { kept: false, first: false, boxes: 0, chest: null, laurels: 0, health: 0, days: 0 });
+  assert.equal(s.collection.boxes, 4); assert.deepEqual(s.collection.chests, ['atlas']); assert.equal(s.collection.laurels, 16); assert.equal(s.wins, 3);
 });
 test('a chest that was opened stays opened after a reload, and beating Atlas again gives no other', () => {
   const s = fresh(); bankWin(s, make()); openChest(s.collection, rng(2)); const d = disk(null); store(d, s); const l = load(disk(d.last)); assert.deepEqual(l, s); assert.equal(bankWin(l, make()).chest, null); assert.deepEqual(l.collection.chests, []);

@@ -22,7 +22,7 @@ Then open http://localhost:5240.
 4. Click a building to upgrade, repair, move, sell or rebuild it. Moving is free, and selling returns half. Both only work between waves. Repairs are instant between waves and take up to 8 seconds during one. Click the temple to strengthen Olympus.
 5. Beat Atlas in wave 4 of level 1. If Olympus reaches 0 health, the level is lost.
 6. The menu shows both levels. Level 2 opens after your first win on level 1 and is played with your saved base. A second gate in the south opens in wave 2, harpies fly over the maze, and you must beat Iapetus in wave 5.
-7. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. In a level, coins you earned there can buy up to three boxes between waves, and a new tower can be placed at once.
+7. **Towers and boxes** opens your collection. You start with the Archer Post and three free boxes. Winning gives laurels, and four of them buy a box. Each level you have beaten pays again once a day. In a level you can open boxes between waves, and place a new tower at once.
 
 | Key | Action |
 | --- | --- |
@@ -42,7 +42,7 @@ Then open http://localhost:5240.
 - Upgrades to levels 3 and 4 need fragments, which come from duplicate cards. They are used up when you win and come back when you lose.
 - Walls can only be built between waves. A tower built during a wave takes 6 seconds, and may not stand on the enemy route.
 - Poseidon and Zeus work well together. So do Athena and Ares, and Artemis and Apollo.
-- Winning saves your base. A saved base grows once in each level. A later win with it pays 20 coins and adds nothing you bought to it, but you can save the new layout, and anything you sold comes back. After a win from an empty field, you choose which base to keep. Coins you earned and did not spend go to a treasury that buys boxes. Your first win on a level gives a reward box, and the first win over a Titan gives a Titan Chest with three cards. Each level sells three boxes, and losing or replaying never refills them. With your saved base you can buy them until that level is won. Every card also gives 2 Universal Fragments, which swap for a card of a locked Rare or Epic god you choose. Later wins pay coins only. You can play level 1 again with your saved base, or from an empty field.
+- Winning saves your base. A saved base grows once in each level. A later win with it adds nothing you bought to it, but you can save the new layout, and anything you sold comes back. After a win from an empty field, you choose which base to keep. Coins you earned and did not spend go to a treasury that buys boxes. Your first win on a level gives a reward box, and the first win over a Titan gives a Titan Chest with three cards. Each level sells three boxes, and losing or replaying never refills them. With your saved base you can buy them until that level is won. Every card also gives 2 Universal Fragments, which swap for a card of a locked Rare or Epic god you choose. Later wins pay coins only. You can play level 1 again with your saved base, or from an empty field.
 - Progress is saved in this browser only.
 
 ## Change the numbers

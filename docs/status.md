@@ -10,12 +10,12 @@ Updated 31 December 2026. Two levels are playable: level 1 and level 2.
 - Three synergies: Storm Surge, War Council and Moonlit Hunt.
 - Level 1: four enemy types, four waves, a storm in wave 3, and Atlas with his three phases.
 - Level 2: a second (south) gate from wave 2, harpies, five waves, and Iapetus with his spear and his son Menoetius. It opens after the first win on level 1, is played with the saved base, and the menu shows both levels.
-- A saved base grows once in each level. A later win with it pays 20 coins, sells no boxes and adds nothing bought to the base. The win screen can save just the layout, and anything sold comes back.
-- Boxes can be bought with the saved base until that level is won.
+- A saved base grows once in each level. A later win with it adds nothing bought to the base. The win screen can save just the layout, and anything sold comes back.
 - A piece standing on the south gate square is refunded in coins, and its fragments return with a win.
-- Cards, reward boxes, visible odds, both guarantees, fragments, the treasury and the collection screen.
+- Cards, reward boxes, visible odds, both guarantees, fragments, and the collection screen.
 - A jackpot spin before every card.
-- A limit of three boxes sold per level, and Universal Fragments that swap for a chosen Rare or Epic card.
+- Laurels for winning, which buy boxes: once for a first win, then once a day for each level. Coins stay in the level.
+- Universal Fragments that swap for a chosen Rare or Epic card.
 - First-win rewards and the Titan Chest. Older saves are brought up to date, and a player who had already beaten Atlas gets his chest.
 - Win and loss screens, a saved base, and saving in the browser.
 - Mouse and touch, with keyboard shortcuts. On a tall screen the battlefield turns so it fits.
@@ -66,7 +66,7 @@ Level 2 was also run in a browser by a script on 31 December 2026, at desktop an
 - On a phone a square is about 15 to 20 pixels wide. The first tap only previews, and pinching zooms in.
 - Balance is tested only by scripted and random players. Nobody has play-tested level 2 by hand.
 - Harpies carry stolen coins until they are shot. A wave only ends when every enemy is dead, so a cleared wave always returns the coins. Theft only hurts during the wave, when there are fewer coins for repairs and towers.
-- Collecting is slow with two levels, because replays no longer give boxes. New levels and Titans will add more.
+- Collecting is slow with two levels, because a replay pays one box a day for each level. New levels and Titans will add more.
 - Squares cannot be chosen with the keyboard.
 - If the browser blocks storage, the win screen still says the base is saved.
 - While a box is being opened, Shift+Tab can reach the page behind it.

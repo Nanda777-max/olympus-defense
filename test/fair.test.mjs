@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openBox, collected } from '../src/sim/boxes.js';
 import { rng } from '../src/sim/rng.js';
-import { fresh, load, store, bankWin, KEY } from '../src/save.js';
-import { BOX, ODDS } from '../src/data/boxes.js';
-import { make } from './helpers.mjs';
+import { fresh, load, store, KEY } from '../src/save.js';
+import { ODDS } from '../src/data/boxes.js';
 const fixed = (...v) => () => v.shift() ?? 0, disk = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
 test('a common card in a starter box is a god you do not have, and later boxes may repeat', () => {
@@ -19,8 +18,4 @@ test('an older save keeps the starter boxes it has not opened, and never gains a
   const back = (change) => { const d = disk(), s = fresh(); delete s.collection.starters; change(s); store(d, s); return load(d).collection.starters; };
   assert.equal(back(() => {}), 3); assert.equal(back((s) => { s.collection.boxes = 1; }), 1); assert.equal(back((s) => { s.collection.boxes = 1; s.cleared = [1]; s.titans = ['atlas']; }), 0); assert.equal(back((s) => { s.collection.boxes = 4; s.cleared = [1]; s.titans = ['atlas']; }), 3);
   const d = disk(), s = fresh(); openBox(s.collection, rng(1)); store(d, s); assert.equal(load(d).collection.starters, 2); d.setItem(KEY, d.getItem(KEY).replace('"starters":2', '"starters":99')); assert.equal(load(d).collection.starters, 2); // never more than the boxes there are
-});
-test('the first win banks everything, and a replay from an empty field at most one box', () => {
-  const s = fresh(), win = (n) => { const g = make(); g.earn(n); return bankWin(s, g); }; assert.equal(win(344).coins, 344); assert.equal(s.collection.coins, 344);
-  const again = win(344); assert.equal(again.coins, BOX.price); assert.equal(again.full, true); assert.equal(s.collection.coins, 344 + BOX.price); const small = win(30); assert.equal(small.coins, 30); assert.ok(!small.full);
 });

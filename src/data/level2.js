@@ -44,5 +44,5 @@ export const LEVEL2 = {
     'Rams ignore the maze and harpies fly over it. Strong towers near Olympus reach both.',
     'Spread your towers, so that one spear cannot hit several. Shoot Menoetius first: while he lives, Iapetus takes 40% less damage.',
   ],
-  rewardBoxes: 1, replayCoins: 20,
+  rewardBoxes: 1,
 };

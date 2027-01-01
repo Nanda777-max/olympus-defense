@@ -36,4 +36,4 @@ export function openChest(c, rand) { // each card is an ordinary draw, so it als
   if (!c.chests?.length) return null; const titan = c.chests.shift(), cards = [], low = RARITIES.indexOf(CHEST.floor);
   for (let i = 1; i <= CHEST.cards; i++) cards.push(draw(c, rand, i === CHEST.cards && !cards.some((b) => RARITIES.indexOf(b.rarity) >= low) ? CHEST.floor : null)); return { titan, cards };
 }
-export function buyBox(c, rand) { if (!(c.coins >= BOX.price)) return null; c.coins -= BOX.price; return draw(c, rand); }
+export function buyBox(c, rand) { if (!(c.laurels >= BOX.price)) return null; c.laurels -= BOX.price; return draw(c, rand); }

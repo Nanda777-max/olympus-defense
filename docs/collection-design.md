@@ -95,32 +95,36 @@ Every card is revealed by a jackpot spin: gods roll past for about 3.5 seconds, 
 
 A god's fragments are spent when a win saves the base. After a loss they come back, because the upgrade is lost too.
 
-## Coins
+## Laurels
 
-- **Only coins earned in the level can buy boxes.** Kills, wave bonuses and early starts count. The starting coins do not. Without this, a player could start, buy boxes, leave, and repeat for ever.
-- **Each level sells 3 boxes, ever.** Losing, leaving, restarting, reloading and replaying never refill it. The next level has its own three. The count is in the save. Free boxes, Titan Chests and boxes from the treasury are separate. Without this limit, a new player could lose on purpose and collect 6 boxes in 75 seconds.
-- **Boxes can be bought between waves**, and the new tower can be placed straight away. The countdown waits while the box screen is open.
-- **With the saved base, boxes can be bought until that level is won.**
-- **Earned coins left after a win go to a treasury** that only buys boxes. They do not come into the next level, which would make it too easy.
-- **The first win on a level gives one free box**, and the first win over a Titan gives the Titan Chest. Later wins pay coins only, so the easiest level cannot be farmed for boxes.
-- **A replay with the saved base pays a set 20 coins (ours).** A finished base wins by itself in under a minute, so its full coins would fill the collection in one evening.
-- **A replay from an empty field pays at most 80 coins, one box (ours).** A careful player can finish level 1 with 344 coins left. Without a limit, about 24 wins on level 1 alone, 1.4 hours, unlock all twelve towers. With it, that takes about 100 wins, and new levels are the faster way. The first win on a level has no limit.
+Coins build a base and stay in the level they were earned in. Laurels are won, are kept for good, and buy boxes: **4 laurels a box**.
+
+| Win | Laurels |
+|---|---|
+| The first win on a level | 12, and up to 4 more for the health Olympus has left |
+| One later win a day on that level, with the saved base or from an empty field | 4 |
+| The same after missed days | 4 for each day, 12 at most |
+| More wins on that level the same day | 0 |
+
+- **The first win on a level also gives one free box**, and the first win over a Titan gives the Titan Chest.
+- Boxes can be opened in the menu, or between waves, and a new tower can be placed straight away. The countdown waits while the box screen is open.
+- A day changes at midnight where the player is. A clock that is set ahead can collect more, which is harmless alone. Multiplayer needs a check.
 - A new player has the Archer Post and three free boxes.
 - **In those three starter boxes, a Common card is a tower the player does not have yet.** The chance of each rarity is the same as in every other box. Before, 13% of new players opened all three and unlocked nobody. Now it is 2%. After 20 boxes both ways give the same number of towers, 5.1. The box screen says so.
-- Boxes bought in a level are kept even if the level is lost. A bad run still moves you forward, within the limit of three.
+- **Old saves:** before laurels, leftover coins went to a treasury. 20 of those coins become one laurel, rounded up. A level won before laurels pays on the first day.
 
 There is no real money anywhere.
 
-**The 80-coin price, tested.** Wins in 80 scripted games on level 1, with eight sensible layouts:
+**Why not coins.** Boxes used to cost 80 coins, in the level or from a treasury. Players did not see why most of their coins did not reach it, building less paid more, and replaying level 1 for three hours a day gave every tower within a week. Cards in the first week, from a simulation of 1,500 players of each kind. Their play time and chance to win are guesses:
 
-| Boxes the player tries to buy | As early as possible | Only before Atlas |
-|---|---|---|
-| 0 | 78 | 78 |
-| 1 | 58 | 69 |
-| 2 | 44 | 56 |
-| 3 | 33 | 56 |
+| Player | Two levels: coins | Two levels: laurels | Five levels: coins | Five levels: laurels |
+|---|---|---|---|---|
+| Casual: 3 days, 20 minutes | 26 | 27 | 29 | 45 |
+| Daily: 30 minutes a day | 66 | 30 | 74 | 68 |
+| Three hours a day | 316 | 30 | 333 | 71 |
+| Three hours a day, level 1 only | 309 | 16 | 309 | 16 |
 
-A win leaves about 40 to 50 coins, so a treasury box takes about two wins. The price stays at 80.
+Without waiting days a casual player fell to 21, so three of them wait.
 
 **Pace, without swaps.** Boxes until a player has the tower:
 
